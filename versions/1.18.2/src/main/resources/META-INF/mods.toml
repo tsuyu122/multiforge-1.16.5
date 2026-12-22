@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="MIT"
+issueTrackerURL="https://github.com/tsuyu122/multiforge-1.16.5/issues"
+
+[[mods]]
+modId="multiforge"
+version="${mod_version}"
+displayName="MultiForge"
+displayURL="https://github.com/tsuyu122/multiforge-1.16.5"
+authors="tsuyu122"
+description="Server-side parallel explosion calculation."
+
+[[dependencies.multiforge]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[${minecraft_version}]"
+    ordering="NONE"
+    side="SERVER"

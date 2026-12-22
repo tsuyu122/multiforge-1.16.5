@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.multiforge.forge.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "multiforge.refmap.json",
+  "mixins": ["ExplosionMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
