@@ -7,7 +7,9 @@ import subprocess
 import time
 
 TEST_DIR = os.environ.get("MULTIFORGE_TEST_DIR", "./test-server")
-MOD_JAR = os.environ.get("MULTIFORGE_MOD_JAR", "./dist/multiforge-1.16.5-1.0.0.jar")
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "VERSION")) as _version_file:
+    _VERSION = _version_file.read().strip()
+MOD_JAR = os.environ.get("MULTIFORGE_MOD_JAR", "./dist/multiforge-1.16.5-%s.jar" % _VERSION)
 STAGED_MODPACK = os.environ.get("MULTIFORGE_MODPACK_DIR", os.path.join(TEST_DIR, "staged_modpack"))
 JAVA17_BIN = os.environ.get("JAVA17_BIN", "java")
 RCON_PORT = int(os.environ.get("RCON_PORT", "25576"))
