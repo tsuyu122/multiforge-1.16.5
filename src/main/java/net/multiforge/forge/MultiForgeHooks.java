@@ -1,33 +1,22 @@
 package net.multiforge.forge;
 
-import com.google.common.collect.Sets;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.Queue;
 import java.util.Set;
-import java.util.SplittableRandom;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
-import net.minecraft.block.BlockState;
-import net.minecraft.enchantment.ProtectionEnchantment;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.item.TNTEntity;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.MathHelper;
@@ -41,7 +30,6 @@ import net.minecraft.world.chunk.IChunk;
 import net.minecraft.world.server.ChunkHolder;
 import net.minecraft.world.server.ServerChunkProvider;
 import net.minecraft.world.server.ServerWorld;
-import net.minecraftforge.event.ForgeEventFactory;
 import net.multiforge.core.region.AdaptiveRegionTree;
 import net.multiforge.core.scheduler.AdaptiveTickExecutor;
 import org.apache.logging.log4j.LogManager;
@@ -71,11 +59,8 @@ public final class MultiForgeHooks {
     private static final Field EXP_X;
     private static final Field EXP_Y;
     private static final Field EXP_Z;
-    private static final Field EXP_SOURCE;
     private static final Field EXP_RADIUS;
     private static final Field EXP_CONTEXT;
-    private static final Field EXP_AFFECTED_BLOCKS;
-    private static final Field EXP_PLAYER_KNOCKBACK;
 
     static {
         try {
@@ -103,16 +88,10 @@ public final class MultiForgeHooks {
             EXP_Y.setAccessible(true);
             EXP_Z = Explosion.class.getDeclaredField("field_77282_d");
             EXP_Z.setAccessible(true);
-            EXP_SOURCE = Explosion.class.getDeclaredField("field_77283_e");
-            EXP_SOURCE.setAccessible(true);
             EXP_RADIUS = Explosion.class.getDeclaredField("field_77280_f");
             EXP_RADIUS.setAccessible(true);
             EXP_CONTEXT = Explosion.class.getDeclaredField("field_234893_k_");
             EXP_CONTEXT.setAccessible(true);
-            EXP_AFFECTED_BLOCKS = Explosion.class.getDeclaredField("field_77281_g");
-            EXP_AFFECTED_BLOCKS.setAccessible(true);
-            EXP_PLAYER_KNOCKBACK = Explosion.class.getDeclaredField("field_77288_k");
-            EXP_PLAYER_KNOCKBACK.setAccessible(true);
         } catch (ReflectiveOperationException e) {
             throw new ExceptionInInitializerError(e);
         }
@@ -255,204 +234,73 @@ public final class MultiForgeHooks {
         return res;
     }
 
-    @SuppressWarnings("unchecked")
-    public static boolean handleParallelExplosion(Explosion self) {
-        // Once blocks or entities have been touched, rerunning vanilla would apply them twice.
-        boolean applied = false;
+    private static final ThreadLocal<Set<BlockPos>> PENDING_BLOCKS = new ThreadLocal<>();
+
+    /** Runs the block raymarch in parallel, if it can; vanilla does it otherwise. */
+    public static void beforeExplosion(Explosion self) {
+        ExposureCache.end();
+        PENDING_BLOCKS.remove();
         try {
             World world = (World) EXP_WORLD.get(self);
             float radius = EXP_RADIUS.getFloat(self);
             MultiForgeEngine engine = MultiForgeEngine.get();
             if (!engine.shouldParallelizeExplosion(world, radius)) {
-                return false;
+                return;
             }
-
-            double originX = EXP_X.getDouble(self);
-            double originY = EXP_Y.getDouble(self);
-            double originZ = EXP_Z.getDouble(self);
-            Entity source = (Entity) EXP_SOURCE.get(self);
-            ExplosionContext context = (ExplosionContext) EXP_CONTEXT.get(self);
-            List<BlockPos> affectedList = (List<BlockPos>) EXP_AFFECTED_BLOCKS.get(self);
-            Map<PlayerEntity, Vector3d> playerKnockback = (Map<PlayerEntity, Vector3d>) EXP_PLAYER_KNOCKBACK.get(self);
-
-            long collectStart = System.nanoTime();
-            Set<BlockPos> affectedBlocks = collectParallelExplosionBlocks(
-                self, world, context, originX, originY, originZ, radius
-            );
-            if (affectedBlocks == null) {
-                return false;
+            long start = System.nanoTime();
+            Set<BlockPos> blocks = ExplosionKernel.collect(
+                self, world, (ExplosionContext) EXP_CONTEXT.get(self),
+                EXP_X.getDouble(self), EXP_Y.getDouble(self), EXP_Z.getDouble(self), radius,
+                explosionPump(world));
+            if (blocks != null) {
+                PENDING_BLOCKS.set(blocks);
+                engine.metrics().incParallelExplosions();
+                engine.metrics().addExplosionNanos(System.nanoTime() - start);
             }
-            engine.metrics().addExplosionNanos(System.nanoTime() - collectStart);
-            applied = true;
-            affectedList.addAll(affectedBlocks);
-
-            float diameter = radius * 2.0f;
-            int minX = MathHelper.func_76128_c(originX - (double) diameter - 1.0D);
-            int maxX = MathHelper.func_76128_c(originX + (double) diameter + 1.0D);
-            int minY = MathHelper.func_76128_c(originY - (double) diameter - 1.0D);
-            int maxY = MathHelper.func_76128_c(originY + (double) diameter + 1.0D);
-            int minZ = MathHelper.func_76128_c(originZ - (double) diameter - 1.0D);
-            int maxZ = MathHelper.func_76128_c(originZ + (double) diameter + 1.0D);
-            List<Entity> list = world.func_72839_b(source, new AxisAlignedBB(minX, minY, minZ, maxX, maxY, maxZ));
-            ForgeEventFactory.onExplosionDetonate(world, self, list, (double) diameter);
-
-            Vector3d origin = new Vector3d(originX, originY, originZ);
-            float[] exposures = computeParallelExposures(world, list, origin, diameter);
-
-            int count = list.size();
-            for (int i = 0; i < count; i++) {
-                Entity entity = list.get(i);
-                if (entity.func_180427_aV()) {
-                    continue;
-                }
-                double distRatio = (double) MathHelper.func_76133_a(entity.func_195048_a(origin)) / (double) diameter;
-                if (distRatio > 1.0D) {
-                    continue;
-                }
-                double dx = entity.func_226277_ct_() - originX;
-                double dy = (entity instanceof TNTEntity ? entity.func_226278_cu_() : entity.func_226280_cw_()) - originY;
-                double dz = entity.func_226281_cx_() - originZ;
-                double d13 = (double) MathHelper.func_76133_a(dx * dx + dy * dy + dz * dz);
-                if (d13 == 0.0D) {
-                    continue;
-                }
-                dx /= d13;
-                dy /= d13;
-                dz /= d13;
-                double seen = exposures != null ? (double) exposures[i] : (double) Explosion.func_222259_a(origin, entity);
-                double impact = (1.0D - distRatio) * seen;
-                entity.func_70097_a(self.func_199591_b(), (float) ((int) ((impact * impact + impact) / 2.0D * 7.0D * (double) diameter + 1.0D)));
-                double kb = impact;
-                if (entity instanceof LivingEntity) {
-                    kb = ProtectionEnchantment.func_92092_a((LivingEntity) entity, impact);
-                }
-                entity.func_213317_d(entity.func_213322_ci().func_72441_c(dx * kb, dy * kb, dz * kb));
-                if (entity instanceof PlayerEntity) {
-                    PlayerEntity player = (PlayerEntity) entity;
-                    if (!player.func_175149_v() && (!player.func_184812_l_() || !player.field_71075_bZ.field_75100_b)) {
-                        playerKnockback.put(player, new Vector3d(dx * impact, dy * impact, dz * impact));
-                    }
-                }
-            }
-            return true;
         } catch (Throwable t) {
             MultiForgeEngine.get().metrics().incWorkerErrors();
-            LOGGER.error("[MultiForge] Parallel explosion failed ({}):",
-                applied ? "partially applied, not rerunning" : "falling back to vanilla", t);
-            return applied;
+            LOGGER.error("[MultiForge] Parallel explosion failed, falling back to vanilla:", t);
         }
     }
 
-    private static Set<BlockPos> collectParallelExplosionBlocks(
-        Explosion explosion,
-        World world,
-        ExplosionContext context,
-        double originX,
-        double originY,
-        double originZ,
-        float radius
-    ) {
-        MultiForgeEngine engine = MultiForgeEngine.get();
-        engine.metrics().incParallelExplosions();
-
-        final Set<BlockPos> affectedBlocks = Sets.newConcurrentHashSet();
-        final BooleanSupplier pump = explosionPump(world);
-        final long baseSeed = world.field_73012_v.nextLong();
-
-        final int slices = engine.config().effectiveComputeThreads() >= 8 ? 8 : 4;
-        final int step = 16 / slices;
-        boolean complete = engine.executor().runParallelSlices(slices, slice -> {
-            int jStart = slice * step;
-            int jEnd = jStart + step;
-            SplittableRandom rng = new SplittableRandom(baseSeed ^ ((long) slice * 0x9E3779B97F4A7C15L));
-            BlockPos.Mutable mpos = new BlockPos.Mutable();
-            int cachedCx = Integer.MIN_VALUE;
-            int cachedCz = Integer.MIN_VALUE;
-            IChunk cachedChunk = null;
-
-            for (int j = jStart; j < jEnd && !AdaptiveTickExecutor.isCancelled(); j++) {
-                double dirXBase = (double) ((float) j / 15.0f * 2.0f - 1.0f);
-                for (int k = 0; k < 16; k++) {
-                    double dirYBase = (double) ((float) k / 15.0f * 2.0f - 1.0f);
-                    for (int l = 0; l < 16; l++) {
-                        if (j != 0 && j != 15 && k != 0 && k != 15 && l != 0 && l != 15) {
-                            continue;
-                        }
-                        double d0 = dirXBase;
-                        double d1 = dirYBase;
-                        double d2 = (double) ((float) l / 15.0f * 2.0f - 1.0f);
-                        double d3 = Math.sqrt(d0 * d0 + d1 * d1 + d2 * d2);
-                        d0 = (d0 / d3) * 0.30000001192092896D;
-                        d1 = (d1 / d3) * 0.30000001192092896D;
-                        d2 = (d2 / d3) * 0.30000001192092896D;
-
-                        float f = radius * (0.7f + (float) rng.nextDouble() * 0.6f);
-                        double d4 = originX;
-                        double d6 = originY;
-                        double d8 = originZ;
-
-                        while (f > 0.0f) {
-                            mpos.func_189532_c(d4, d6, d8);
-                            int cx = mpos.func_177958_n() >> 4;
-                            int cz = mpos.func_177952_p() >> 4;
-                            if (cx != cachedCx || cz != cachedCz) {
-                                cachedCx = cx;
-                                cachedCz = cz;
-                                cachedChunk = world.func_217353_a(cx, cz, ChunkStatus.field_222617_m, false);
-                            }
-                            if (cachedChunk != null) {
-                                BlockState blockstate = cachedChunk.func_180495_p(mpos);
-                                FluidState fluidstate = cachedChunk.func_204610_c(mpos);
-                                Optional<Float> resistance = context.func_230312_a_(
-                                    explosion, world, mpos, blockstate, fluidstate
-                                );
-                                if (resistance.isPresent()) {
-                                    f -= (resistance.get() + 0.3f) * 0.3f;
-                                }
-                                if (f > 0.0f && context.func_230311_a_(explosion, world, mpos, blockstate, f)) {
-                                    affectedBlocks.add(mpos.func_185334_h());
-                                }
-                            }
-                            d4 += d0;
-                            d6 += d1;
-                            d8 += d2;
-                            f -= 0.22500001f;
-                        }
-                    }
-                }
-            }
-        }, pump);
-
-        return complete ? affectedBlocks : null;
+    /** Zero rays for vanilla when the blocks are already known. */
+    public static int rayCount(int vanilla) {
+        return PENDING_BLOCKS.get() == null ? vanilla : 0;
     }
 
-    private static float[] computeParallelExposures(World world, List<Entity> list, Vector3d origin, float diameter) {
-        MultiForgeEngine engine = MultiForgeEngine.get();
-        int count = list.size();
-        if (!engine.config().parallelExplosionExposure || count < 16) {
-            return null;
+    public static Collection<?> takeBlocks(Collection<?> vanilla) {
+        Set<BlockPos> blocks = PENDING_BLOCKS.get();
+        if (blocks == null) {
+            return vanilla;
         }
-        float[] exposures = new float[count];
-        int slices = Math.min(4, count);
-        BooleanSupplier pump = explosionPump(world);
-        engine.metrics().incParallelExposures();
-        boolean complete = engine.executor().runParallelSlices(slices, s -> {
-            for (int i = s; i < count; i += slices) {
-                Entity ent = list.get(i);
-                if (!ent.func_180427_aV()) {
-                    double distRatio = (double) MathHelper.func_76133_a(ent.func_195048_a(origin)) / (double) diameter;
-                    if (distRatio <= 1.0D) {
-                        exposures[i] = Explosion.func_222259_a(origin, ent);
-                    }
-                }
+        PENDING_BLOCKS.remove();
+        return blocks;
+    }
+
+    public static void watchEntities(Explosion self, List<Entity> entities) {
+        try {
+            World world = (World) EXP_WORLD.get(self);
+            float radius = EXP_RADIUS.getFloat(self);
+            MultiForgeEngine engine = MultiForgeEngine.get();
+            if (engine.config().parallelExplosionExposure && engine.shouldParallelizeExplosion(world, radius)) {
+                Vector3d centre = new Vector3d(EXP_X.getDouble(self), EXP_Y.getDouble(self), EXP_Z.getDouble(self));
+                ExposureCache.begin(world, centre, radius * 2.0f, entities);
             }
-        }, pump);
-        // null makes the caller compute each exposure on the server thread.
-        return complete ? exposures : null;
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static void afterExplosion() {
+        ExposureCache.end();
+    }
+
+    public static float cachedExposure(Vector3d centre, Entity entity) {
+        return ExposureCache.lookup(centre, entity);
     }
 
     /** Explosion workers only read the world, so pending tasks wait unless a worker is stuck. */
-    private static BooleanSupplier explosionPump(World world) {
+    static BooleanSupplier explosionPump(World world) {
         return world instanceof ServerWorld
             ? AdaptiveTickExecutor.afterStall(() -> ((ServerWorld) world).func_72863_F().func_217234_d(), 20L)
             : null;
