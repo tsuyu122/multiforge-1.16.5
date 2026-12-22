@@ -1,4 +1,4 @@
-# MultiForge 1.16.5
+# MultiForge
 
 ## Supported versions
 
@@ -7,6 +7,7 @@
 | 1.16.5 | Forge 36.2.39+ | 8+ | yes | yes (TNT, items, XP orbs) |
 | 1.18.2 | Forge 40+ | 17 | yes | no |
 | 1.20.1 | Forge 47+ | 17 | yes | no |
+| 1.21.1 | NeoForge 21.1+ | 21 | yes | no |
 
 The 1.18+ builds only parallelize the explosion block raymarch, which is a modest gain: on a 12-thread desktop the block calculation of a radius 4 (TNT) explosion went from about 0.48 ms to 0.36 ms on 1.18.2. Modern Minecraft keeps entities in one global structure, so ticking them from several threads risks corrupting the world. Their settings live in `config/multiforge.properties`, and `/multiforge` offers `status`, `enable`, `disable`, `reset` and `reload`. Source: [`versions/`](versions/).
 
