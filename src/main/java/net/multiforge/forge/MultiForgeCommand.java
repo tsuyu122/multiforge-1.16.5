@@ -64,8 +64,9 @@ public final class MultiForgeCommand {
         )), false);
 
         source.func_197030_a(new StringTextComponent(String.format(
-            "[MultiForge] ParallelEntities=%d | SeqEntities=%d | ParallelExplosions=%d | ChunkFastPathHits=%d | WorkerErrors=%d | TimeoutTrips=%d",
+            "[MultiForge] ParallelEntities=%d (%.1f%%) | SeqEntities=%d | ParallelExplosions=%d | ChunkFastPathHits=%d | WorkerErrors=%d | TimeoutTrips=%d",
             m.getParallelEntityTicks(),
+            m.parallelEntityShare(),
             m.getSequentialEntityTicks(),
             m.getParallelExplosions(),
             m.getChunkFastPathHits(),

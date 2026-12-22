@@ -89,6 +89,13 @@ public final class TickMetrics {
     public long getWorkerErrors() { return workerErrors.get(); }
     public long getTimeoutTrips() { return timeoutTrips.get(); }
 
+    /** Percentage of entity ticks that ran on workers, 0 when nothing has ticked. */
+    public double parallelEntityShare() {
+        long parallel = parallelEntityTicks.get();
+        long total = parallel + sequentialEntityTicks.get();
+        return total == 0L ? 0.0 : 100.0 * parallel / total;
+    }
+
     public static final class Snapshot {
         public final double avg1sMs;
         public final double avg5sMs;
