@@ -4,7 +4,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 
 /**
- * Pure-JVM multicore fallback backend compatible with Java 11+.
+ * Pure-JVM multicore fallback backend compatible with Java 8+.
  */
 public final class JavaParallelBackend implements ComputeBackend {
 

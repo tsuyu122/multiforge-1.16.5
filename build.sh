@@ -33,9 +33,9 @@ while IFS= read -r jar; do
   CP="$CP:$jar"
 done < <(find "$FORGE_HOME/libraries" -name "*.jar" | sort)
 
-echo "[3/5] Compiling Java 11 base classes..."
+echo "[3/5] Compiling Java 8 base classes..."
 find "$ROOT_DIR/src/main/java" -name "*.java" > "$BUILD_DIR/sources11.txt"
-javac --release 11 -encoding UTF-8 -cp "$CP" -d "$CLASSES_DIR" @"$BUILD_DIR/sources11.txt"
+javac --release 8 -encoding UTF-8 -cp "$CP" -d "$CLASSES_DIR" @"$BUILD_DIR/sources11.txt"
 
 echo "[4/5] Compiling Java 21 Panama FFM classes..."
 find "$ROOT_DIR/src/main/java21" -name "*.java" > "$BUILD_DIR/sources21.txt"

@@ -2,7 +2,7 @@ package net.multiforge.core.compute;
 
 /**
  * Compute backend abstraction for heavy MultiForge batch kernels.
- * Implemented by {@link JavaParallelBackend} (Java 11+) and
+ * Implemented by {@link JavaParallelBackend} (Java 8+) and
  * {@code PanamaCpuBackend} (Java 21+ Multi-Release with AVX2/OpenMP native library).
  */
 public interface ComputeBackend extends AutoCloseable {
