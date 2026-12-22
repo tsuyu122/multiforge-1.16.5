@@ -4,6 +4,11 @@ All notable changes to MultiForge are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.1] - 2026-12-22
+
+﻿### Fixed
+- 1.16.5: `/multiforge reload` now applies `computeWorkerThreads` and `maxRegions` to the worker pools. They only took effect after a restart.
+
 ## [1.9.0] - 2026-12-22
 
 ﻿### Fixed
