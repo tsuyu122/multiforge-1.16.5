@@ -29,6 +29,8 @@ public final class MultiForgeCommand {
             .then(Commands.func_197057_a("regions").executes(ctx -> showRegions(ctx.getSource())))
             .then(Commands.func_197057_a("reload").executes(ctx -> reload(ctx.getSource())))
             .then(Commands.func_197057_a("reset").executes(ctx -> reset(ctx.getSource())))
+            .then(Commands.func_197057_a("enable").executes(ctx -> setEnabled(ctx.getSource(), true)))
+            .then(Commands.func_197057_a("disable").executes(ctx -> setEnabled(ctx.getSource(), false)))
             .then(Commands.func_197057_a("bench")
                 .executes(ctx -> runBench(ctx.getSource(), 256))
                 .then(Commands.func_197056_a("count", IntegerArgumentType.integer(16, 4096))
@@ -94,6 +96,14 @@ public final class MultiForgeCommand {
     private static int reset(CommandSource source) {
         MultiForgeEngine.get().metrics().reset();
         source.func_197030_a(new StringTextComponent("[MultiForge] Metrics reset"), true);
+        return 1;
+    }
+
+    private static int setEnabled(CommandSource source, boolean enabled) {
+        MultiForgeEngine.get().config().enabled = enabled;
+        source.func_197030_a(new StringTextComponent("[MultiForge] "
+            + (enabled ? "Enabled" : "Disabled")
+            + " until restart or /multiforge reload (config file unchanged)"), true);
         return 1;
     }
 
