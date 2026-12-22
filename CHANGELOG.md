@@ -4,6 +4,12 @@ All notable changes to MultiForge are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] - 2026-12-22
+
+### Added
+- 1.18.2, 1.20.1 and 1.21.1: entity exposure to explosions is computed on workers, with damage and knockback identical to vanilla.
+- Settings `parallelExposure` and `minExposureEntities` (add them by hand to an existing `multiforge.properties`).
+
 ## [1.6.0] - 2026-12-22
 
 ### Added
