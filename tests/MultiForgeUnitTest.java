@@ -26,6 +26,7 @@ public final class MultiForgeUnitTest {
         testExecutorPumpAndIsolation();
         testPoolsReachConfiguredSize();
         testMetricsWindow();
+        testRegionLimitHolds();
         testAbandonedWorkIsCancelled();
         testComputeBackends();
         System.out.println("ALL_UNIT_TESTS_PASSED");
@@ -200,6 +201,21 @@ public final class MultiForgeUnitTest {
             assertTrue(sawCancel.await(1L, java.util.concurrent.TimeUnit.SECONDS), "abandoned slices were not cancelled");
             System.out.println("[PASS] testAbandonedWorkIsCancelled");
         }
+    }
+
+    private static void testRegionLimitHolds() {
+        MultiForgeConfig cfg = new MultiForgeConfig();
+        cfg.maxRegions = 5;
+        cfg.hysteresisTicks = 1;
+        AdaptiveRegionTree tree = new AdaptiveRegionTree(cfg);
+        for (int t = 0; t < 5; t++) {
+            for (AdaptiveRegionTree.Region r : tree.getRegions()) {
+                r.recordTickSample(100.0, 500);
+            }
+            tree.rebalanceAuto();
+            assertTrue(tree.getRegions().size() <= 5, "maxRegions exceeded: " + tree.getRegions().size());
+        }
+        System.out.println("[PASS] testRegionLimitHolds");
     }
 
     private static void testMetricsWindow() {

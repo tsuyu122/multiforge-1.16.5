@@ -17,6 +17,8 @@ public final class AdaptiveRegionTree {
     private final AtomicInteger nextId = new AtomicInteger(1);
     private final Node root;
     private volatile List<Region> cachedLeaves = Collections.emptyList();
+    /** Live leaf count; cachedLeaves lags behind while a rebalance pass is running. */
+    private int leafCount = 4;
 
     public AdaptiveRegionTree(MultiForgeConfig config) {
         this.config = config;
@@ -65,7 +67,7 @@ public final class AdaptiveRegionTree {
             if (r.ewmaMspt > config.splitMsptThreshold) {
                 r.hotTicks++;
                 r.coldTicks = 0;
-                if (r.hotTicks >= config.hysteresisTicks && cachedLeaves.size() < config.effectiveMaxRegions()) {
+                if (r.hotTicks >= config.hysteresisTicks && leafCount < config.effectiveMaxRegions()) {
                     int midX = r.minCx + (r.maxCx - r.minCx) / 2;
                     int midZ = r.minCz + (r.maxCz - r.minCz) / 2;
                     return trySplitLeaf(node, midX, midZ);
@@ -91,7 +93,7 @@ public final class AdaptiveRegionTree {
             && node.right.isLeaf()) {
             Region a = node.left.leaf;
             Region b = node.right.leaf;
-            if (cachedLeaves.size() > config.initialRegions
+            if (leafCount > config.initialRegions
                 && a.coldTicks >= config.hysteresisTicks
                 && b.coldTicks >= config.hysteresisTicks
                 && (a.ewmaMspt + b.ewmaMspt) < config.splitMsptThreshold * 0.75) {
@@ -104,6 +106,7 @@ public final class AdaptiveRegionTree {
                 );
                 node.left = null;
                 node.right = null;
+                leafCount--;
                 return true;
             }
         }
@@ -152,6 +155,7 @@ public final class AdaptiveRegionTree {
             node.right = new Node(rightR);
         }
         node.leaf = null;
+        leafCount++;
         return true;
     }
 
