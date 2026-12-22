@@ -14,7 +14,7 @@ body:
     id: multiforge_version
     attributes:
       label: MultiForge Version
-      placeholder: "1.9.0"
+      placeholder: "1.9.1"
     validations:
       required: true
   - type: dropdown
