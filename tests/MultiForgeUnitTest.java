@@ -46,6 +46,11 @@ public final class MultiForgeUnitTest {
             assertTrue(loaded.effectiveMaxRegions() == 12, "maxRegions mismatch");
             assertTrue(loaded.isEntityDenylisted("minecraft:iron_golem"), "denylist missing iron_golem");
             assertTrue(!loaded.isEntityDenylisted("minecraft:tnt"), "denylist shouldn't contain tnt");
+
+            byte[] handWritten = "# my note\n[general]\nenabled = false\n".getBytes("UTF-8");
+            Files.write(tmp, handWritten);
+            assertTrue(!MultiForgeConfig.loadOrCreate(tmp).enabled, "enabled=false not read");
+            assertTrue(Arrays.equals(handWritten, Files.readAllBytes(tmp)), "existing config file was rewritten");
             System.out.println("[PASS] testConfigTomlRoundTrip");
         } finally {
             Files.deleteIfExists(tmp);

@@ -79,11 +79,10 @@ public final class MultiForgeConfig {
     public static MultiForgeConfig loadOrCreate(Path path) {
         MultiForgeConfig cfg = new MultiForgeConfig();
         if (Files.isRegularFile(path)) {
-            try {
-                String content = new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
-                cfg.applyToml(content);
-            } catch (IOException ignored) {
-            }
+            // Never rewrite an existing file: that dropped user comments, and replaced the
+            // whole config with defaults whenever it could not be read.
+            cfg.reloadFrom(path);
+            return cfg;
         }
         try {
             if (path.getParent() != null) {
@@ -100,7 +99,8 @@ public final class MultiForgeConfig {
         try {
             String content = new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
             applyToml(content);
-        } catch (IOException ignored) {
+        } catch (IOException e) {
+            System.err.println("[MultiForge] Could not read " + path + ": " + e);
         }
     }
 
