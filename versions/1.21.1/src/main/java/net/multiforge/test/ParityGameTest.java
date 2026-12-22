@@ -27,6 +27,15 @@ public final class ParityGameTest {
                 }
             }
         }
+        BlockPos middle = helper.absolutePos(new BlockPos(8, 8, 8));
+        String crowdError = ExplosionParity.checkEntities(helper.getLevel(), middle, () -> new Explosion(
+            helper.getLevel(), null, null, null,
+            middle.getX() + 0.5, middle.getY() + 0.5, middle.getZ() + 0.5,
+            4.0f, false, Explosion.BlockInteraction.DESTROY,
+                ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE));
+        if (crowdError != null) {
+            helper.fail(crowdError);
+        }
         helper.succeed();
     }
 }
