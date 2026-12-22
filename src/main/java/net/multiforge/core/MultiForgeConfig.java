@@ -174,7 +174,7 @@ public final class MultiForgeConfig {
         sb.append("parallelExplosionExposure = ").append(parallelExplosionExposure).append("\n\n");
 
         sb.append("[entities]\n");
-        sb.append("# Enable spatial region multithreading for safe entities (TNT, items, arrows, falling blocks, projectiles)\n");
+        sb.append("# Enable spatial region multithreading for safe entities (primed TNT, items, experience orbs)\n");
         sb.append("regionParallelEntities = ").append(regionParallelEntities).append("\n");
         sb.append("# Minimum safe entities in active regions before dispatching worker threads\n");
         sb.append("entityParallelThreshold = ").append(entityParallelThreshold).append("\n");
