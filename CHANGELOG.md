@@ -4,6 +4,12 @@ All notable changes to MultiForge 1.16.5 are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-22
+
+### Added
+- `/multiforge config`, `enable`, `disable` and `reset`.
+- `/multiforge status` shows the parallel share of entity ticks and mean parallel explosion time.
+
 ## [1.2.0] - 2026-12-22
 
 ### Fixed
