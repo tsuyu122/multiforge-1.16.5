@@ -118,7 +118,7 @@ public final class MultiForgeEngine {
         // TNT countdown ticks (fuse > 2) run in parallel; fuse <= 2 explodes on Server thread
         // (where ExplosionMixin parallelizes the raymarch) to keep ChunkHolder block-dirty sets thread-safe.
         if (entity instanceof TNTEntity) {
-            return ((TNTEntity) entity).func_184536_l() > 2;
+            return ((TNTEntity) entity).func_184536_l() > 2 && !isDenylisted(entity);
         }
         boolean safeType = (entity instanceof ItemEntity) || (entity instanceof ExperienceOrbEntity);
 
@@ -127,8 +127,12 @@ public final class MultiForgeEngine {
                 return false;
             }
         }
+        return !isDenylisted(entity);
+    }
+
+    private boolean isDenylisted(Entity entity) {
         ResourceLocation key = entity.func_200600_R().getRegistryName();
-        return key == null || !this.config.isEntityDenylisted(key.toString());
+        return key != null && this.config.isEntityDenylisted(key.toString());
     }
 
     private ComputeBackend loadBackend() {
