@@ -2,7 +2,6 @@ package net.multiforge.core.compute;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Pure-JVM multicore fallback backend compatible with Java 11+.
@@ -45,7 +44,7 @@ public final class JavaParallelBackend implements ComputeBackend {
             return 0;
         }
         int workers = Math.max(1, Math.min(maxThreads, expCount));
-        AtomicInteger destroyed = new AtomicInteger(0);
+        int alreadyMarked = countMarked(outDestroyed);
         CountDownLatch latch = new CountDownLatch(workers);
         int chunk = (expCount + workers - 1) / workers;
 
@@ -99,9 +98,9 @@ public final class JavaParallelBackend implements ComputeBackend {
                                             if (res != 0) {
                                                 float blockRes = (res == 255) ? 1200.0f : (res * 0.25f);
                                                 f -= (blockRes + 0.3f) * 0.3f;
-                                                if (f > 0.0f && outDestroyed[idx] == 0) {
+                                                if (f > 0.0f) {
+                                                    // Idempotent write; blocks are counted after the join.
                                                     outDestroyed[idx] = 1;
-                                                    destroyed.incrementAndGet();
                                                 }
                                             }
                                         } else {
@@ -131,7 +130,17 @@ public final class JavaParallelBackend implements ComputeBackend {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        return destroyed.get();
+        return countMarked(outDestroyed) - alreadyMarked;
+    }
+
+    private static int countMarked(byte[] mask) {
+        int marked = 0;
+        for (byte b : mask) {
+            if (b != 0) {
+                marked++;
+            }
+        }
+        return marked;
     }
 
     @Override
