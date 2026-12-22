@@ -68,6 +68,17 @@ public final class AdaptiveTickExecutor implements AutoCloseable {
         return pool;
     }
 
+    /**
+     * Wraps a main-thread task pump so that it only runs once the dispatch has been waiting for
+     * {@code millis}. Pending tasks can change the world under workers that are reading it, so
+     * they are served only when a worker is probably blocked waiting for the server thread.
+     * Create a new wrapper for every dispatch.
+     */
+    public static BooleanSupplier afterStall(BooleanSupplier pump, long millis) {
+        long notBefore = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(millis);
+        return () -> System.nanoTime() - notBefore >= 0L && pump.getAsBoolean();
+    }
+
     public static boolean isWorkerThread() {
         return WORKER_FLAG.get();
     }

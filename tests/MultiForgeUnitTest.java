@@ -26,6 +26,7 @@ public final class MultiForgeUnitTest {
         testExecutorPumpAndIsolation();
         testPoolsReachConfiguredSize();
         testMetricsWindow();
+        testPumpWaitsForAStall();
         testLoadSplit();
         testRegionLimitHolds();
         testAbandonedWorkIsCancelled();
@@ -239,6 +240,18 @@ public final class MultiForgeUnitTest {
         Arrays.fill(cz, 100);
         assertTrue(!tree.splitByLoad(tree.findRegion(100, 100), cx, cz, 32), "a single-chunk stack cannot be split");
         System.out.println("[PASS] testLoadSplit");
+    }
+
+    private static void testPumpWaitsForAStall() throws Exception {
+        AtomicInteger calls = new AtomicInteger();
+        BooleanSupplier pump = AdaptiveTickExecutor.afterStall(() -> {
+            calls.incrementAndGet();
+            return true;
+        }, 200L);
+        assertTrue(!pump.getAsBoolean() && calls.get() == 0, "pump ran before the dispatch stalled");
+        Thread.sleep(250L);
+        assertTrue(pump.getAsBoolean() && calls.get() == 1, "pump did not run after the stall");
+        System.out.println("[PASS] testPumpWaitsForAStall");
     }
 
     private static void testMetricsWindow() {
