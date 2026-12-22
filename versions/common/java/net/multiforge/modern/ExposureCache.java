@@ -87,7 +87,7 @@ public final class ExposureCache {
             for (int i = slice; i < seen.length && !AdaptiveTickExecutor.isCancelled(); i += slices) {
                 seen[i] = seenPercent(snapshot, centre, boxes.get(i), targets.get(i));
             }
-        }, () -> level.getChunkSource().pollTask());
+        }, AdaptiveTickExecutor.afterStall(() -> level.getChunkSource().pollTask(), 20L));
         if (complete) {
             for (int i = 0; i < seen.length; i++) {
                 result.put(targets.get(i), new Seen(boxes.get(i), seen[i]));

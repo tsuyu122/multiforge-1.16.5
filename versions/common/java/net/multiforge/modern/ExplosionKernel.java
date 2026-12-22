@@ -78,7 +78,7 @@ public final class ExplosionKernel {
             for (int i = rays * slice / slices; i < end && !AdaptiveTickExecutor.isCancelled(); i++) {
                 march(explosion, server, snapshot, calculator, x, y, z, directions.get(i), power[i], out);
             }
-        }, () -> server.getChunkSource().pollTask());
+        }, AdaptiveTickExecutor.afterStall(() -> server.getChunkSource().pollTask(), 20L));
         if (!complete) {
             return null;
         }
