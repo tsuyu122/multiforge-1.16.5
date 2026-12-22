@@ -1,0 +1,83 @@
+buildscript {
+    repositories {
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'org.spongepowered:mixingradle:0.7.38'
+    }
+}
+
+plugins {
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+apply plugin: 'org.spongepowered.mixin'
+
+def modVersion = file('../../VERSION').text.trim()
+version = modVersion
+group = 'net.multiforge'
+base.archivesName = "multiforge-${minecraft_version}"
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// The loader-independent core is shared with the 1.16.5 build.
+def syncCore = tasks.register('syncCore', Sync) {
+    from '../../src/main/java'
+    include 'net/multiforge/core/**'
+    into layout.buildDirectory.dir('core-src')
+}
+
+sourceSets.main {
+    java {
+        srcDir '../common/java'
+        srcDir '../common/test'
+        srcDir syncCore
+    }
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.enabledGameTestNamespaces', 'multiforge'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            mods {
+                multiforge { source sourceSets.main }
+            }
+        }
+        server { args '--nogui' }
+        gameTestServer { }
+    }
+}
+
+mixin {
+    add sourceSets.main, 'multiforge.refmap.json'
+    config 'multiforge.mixins.json'
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+tasks.named('processResources', ProcessResources) {
+    def props = [mod_version: modVersion, minecraft_version: minecraft_version, loader_version_range: loader_version_range]
+    inputs.properties props
+    filesMatching('META-INF/mods.toml') { expand props }
+}
+
+tasks.named('jar', Jar) {
+    // Game tests are for the dev server only.
+    exclude 'net/multiforge/test/**', 'data/**'
+    manifest {
+        attributes(['Implementation-Title': 'MultiForge', 'Implementation-Version': modVersion,
+                    'MixinConfigs': 'multiforge.mixins.json'])
+    }
+    finalizedBy 'reobfJar'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
