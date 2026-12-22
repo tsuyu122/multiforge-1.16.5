@@ -36,6 +36,11 @@ Also tested for 96s on Temurin Java 17 with 8 mods (`MultiForge`, `ModernFix 5.1
 
 Put `multiforge-1.16.5-1.0.1.jar` into your Forge `1.16.5` (`36.2.39+`) server's `mods/` folder.
 
+**Java 8:** no extra flags.
+```bash
+java -Xms4G -Xmx8G -XX:+UseG1GC -jar forge-1.16.5-36.2.39.jar nogui
+```
+
 **Java 11 / 17 (G1GC, `Java-Parallel-CPU`):**
 ```bash
 java -Xms4G -Xmx8G -XX:+UseG1GC \
@@ -120,6 +125,6 @@ bash build.sh                     # builds native .so + dist/multiforge-1.16.5-<
 bash tests/run_unit_tests.sh      # tests both Java and Panama AVX2 backends
 ```
 
-Layout: `src/main/java` (Java 11+), `src/main/java21` (Panama FFM), `native/` (C/OpenMP), `scripts/` (bootstrap), `tests/` (unit, A/B, modpack stress), `benchmarks/`, `deploy/` (`systemd` template + `rcon.py`).
+Layout: `src/main/java` (Java 8+), `src/main/java21` (Panama FFM), `native/` (C/OpenMP), `scripts/` (bootstrap), `tests/` (unit, A/B, modpack stress), `benchmarks/`, `deploy/` (`systemd` template + `rcon.py`).
 
 See [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md).

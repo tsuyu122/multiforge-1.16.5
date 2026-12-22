@@ -12,8 +12,8 @@ authors="tsuyu122"
 description='''
 Production-ready server-side multicore performance engine for Forge 1.16.5.
 Features adaptive spatial region multithreading, parallel explosion raymarching,
-lock-free chunk fast-path, uncapped background worldgen pools, and Java 21
-Panama FFM AVX2/OpenMP native acceleration.
+lock-free chunk fast-path and uncapped background worldgen pools.
+Runs on Java 8 and newer.
 '''
 
 [[dependencies.multiforge]]

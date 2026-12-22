@@ -6,7 +6,7 @@ Thank you for your interest in contributing! This project focuses on **clean, dr
 
 - Linux `x86_64` (recommended for compiling the native AVX2/OpenMP library)
 - `gcc` with OpenMP support (`libgomp`)
-- JDK 21 (builds both the Java 11 base classes and the Java 21 `META-INF/versions/21` Panama FFM class)
+- JDK 21 (builds both the Java 8 base classes and the Java 21 `META-INF/versions/21` Panama FFM class)
 - `curl` (used by `scripts/bootstrap_forge.sh` to fetch Forge `1.16.5-36.2.39` libraries locally)
 
 ## Local Setup & Build
@@ -26,7 +26,7 @@ bash tests/run_unit_tests.sh
 
 ## Coding Guidelines
 
-1. **Keep Mixins ultra-thin:** Do not put `java.*`-typed `@Shadow`/`@Unique` fields or complex JDK signatures inside `@Mixin` classes. Delegate logic to `MultiForgeHooks` so SpongePowered Mixin `0.8.4` loads cleanly on Java 11, 17, and 21.
+1. **Keep Mixins ultra-thin:** Do not put `java.*`-typed `@Shadow`/`@Unique` fields or complex JDK signatures inside `@Mixin` classes. Delegate logic to `MultiForgeHooks` so SpongePowered Mixin `0.8.4` loads cleanly on Java 8, 11, 17, and 21.
 2. **Thread safety first:** Any entity or world state mutated off-thread must be guarded by region isolation (`isInteriorChunk`) or dispatched back to the server thread.
 3. **Preserve mod compatibility:** Prefer `@ModifyArg` / `require = 0` and explicit priorities over destructive `@Overwrite` or `@Redirect` injections.
 4. **Update documentation:** When changing config keys, defaults, or commands, update `README.md` and `CHANGELOG.md`.
