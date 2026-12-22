@@ -1,8 +1,11 @@
 package net.multiforge.forge;
 
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.lang.reflect.Constructor;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -33,7 +36,7 @@ import org.apache.logging.log4j.Logger;
  */
 public final class MultiForgeEngine {
 
-    public static final String VERSION = "1.0.0";
+    public static final String VERSION = readVersion();
     private static final Logger LOGGER = LogManager.getLogger("MultiForge");
     private static final Path CONFIG_PATH = Paths.get("config", "multiforge.toml");
     private static volatile MultiForgeEngine INSTANCE;
@@ -43,6 +46,19 @@ public final class MultiForgeEngine {
     private final AdaptiveRegionTree regionTree;
     private final AdaptiveTickExecutor executor;
     private final ComputeBackend computeBackend;
+
+    private static String readVersion() {
+        try (InputStream in = MultiForgeEngine.class.getResourceAsStream("/multiforge.version")) {
+            if (in != null) {
+                String line = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)).readLine();
+                if (line != null) {
+                    return line.trim();
+                }
+            }
+        } catch (IOException ignored) {
+        }
+        return "dev";
+    }
 
     private MultiForgeEngine() {
         this.config = MultiForgeConfig.loadOrCreate(CONFIG_PATH);

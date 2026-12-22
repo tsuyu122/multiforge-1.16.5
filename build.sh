@@ -43,6 +43,7 @@ javac --release 21 --enable-preview -encoding UTF-8 -cp "$CLASSES_DIR:$CP" -d "$
 
 echo "[5/5] Packaging Multi-Release Mod JAR (v${VERSION})..."
 cp -r "$ROOT_DIR/src/main/resources/." "$CLASSES_DIR/"
+printf '%s\n' "$VERSION" > "$CLASSES_DIR/multiforge.version"
 sed -i "s/^version=\"[^\"]*\"/version=\"${VERSION}\"/" "$CLASSES_DIR/META-INF/mods.toml"
 
 cat > "$BUILD_DIR/MANIFEST.MF" << EOF
