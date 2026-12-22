@@ -19,6 +19,8 @@ Download: [Releases](https://github.com/tsuyu122/multiforge-1.16.5/releases/late
 
 ## Benchmarks
 
+These numbers are from **v1.0.0** and have not been re-measured since. The first row is a synthetic command, not gameplay.
+
 Measured on a Xeon E5-2699 v3 (36T, AVX2), Linux x86_64, Forge `1.16.5-36.2.39`, `-Xms1G -Xmx3G`.
 
 ![Overworld MSPT comparison between Stock Forge 1.16.5 and MultiForge v1.0.0](docs/assets/bench-tnt-mspt.svg)
