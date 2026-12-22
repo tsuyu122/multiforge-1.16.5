@@ -23,8 +23,17 @@ cp "$MOD_JAR" "$WORK/server/mods/"
 ln -s "$FORGE_HOME/libraries" "$WORK/server/libraries"
 cp "$FORGE_HOME"/*.jar "$WORK/server/"
 
+# Forge 1.16.5 needs these to start at all on Java 9 and newer.
+OPENS=()
+if ! "$SERVER_JAVA" -version 2>&1 | grep -q 'version "1\.8'; then
+  OPENS+=(--add-exports=java.base/sun.security.util=ALL-UNNAMED)
+  for pkg in java.lang java.util java.util.jar java.lang.invoke java.lang.reflect java.io java.nio; do
+    OPENS+=("--add-opens=java.base/$pkg=ALL-UNNAMED")
+  done
+fi
+
 LOG="$WORK/server.log"
-( cd "$WORK/server" && timeout 300 "$SERVER_JAVA" -Xmx2G -jar forge-1.16.5-36.2.39.jar nogui ) > "$LOG" 2>&1 || true
+( cd "$WORK/server" && timeout 300 "$SERVER_JAVA" -Xmx2G "${OPENS[@]}" -jar forge-1.16.5-36.2.39.jar nogui ) > "$LOG" 2>&1 || true
 
 if grep -q "MIXIN_AUDIT_PASSED" "$LOG" && ! grep -qE "MixinApplyError|InvalidInjectionException|Mixin apply .*failed" "$LOG"; then
   grep -E "MultiForge|MIXIN_AUDIT" "$LOG" | head -20
