@@ -275,12 +275,14 @@ public final class MultiForgeHooks {
             List<BlockPos> affectedList = (List<BlockPos>) EXP_AFFECTED_BLOCKS.get(self);
             Map<PlayerEntity, Vector3d> playerKnockback = (Map<PlayerEntity, Vector3d>) EXP_PLAYER_KNOCKBACK.get(self);
 
+            long collectStart = System.nanoTime();
             Set<BlockPos> affectedBlocks = collectParallelExplosionBlocks(
                 self, world, context, originX, originY, originZ, radius
             );
             if (affectedBlocks == null) {
                 return false;
             }
+            engine.metrics().addExplosionNanos(System.nanoTime() - collectStart);
             applied = true;
             affectedList.addAll(affectedBlocks);
 
