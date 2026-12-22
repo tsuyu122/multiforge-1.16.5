@@ -4,6 +4,23 @@ All notable changes to MultiForge 1.16.5 are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-22
+
+### Fixed
+- Region and compute pools never ran more than 4 threads, whatever the core count.
+- An existing `config/multiforge.toml` was rewritten on every start (comments lost; reset to defaults if unreadable).
+- `entityDenylist` was ignored for primed TNT.
+- Vehicles and passengers could be ticked on worker threads.
+- A failed explosion slice silently truncated the blast; a late error could apply an explosion twice.
+- `JavaParallelBackend` could overcount destroyed blocks.
+- Split/merge thresholds that would make regions oscillate are now corrected.
+
+### Removed
+- Config keys that had no effect: `memoryWorkerThreads`, `terrainGenThreads`, `targetTickBudgetMs`, `gpuEnabled`.
+
+### Changed
+- Documentation now states that the native AVX2 backend is only used by `/multiforge bench`.
+
 ## [1.0.0] - 2026-12-14
 
 ### Added
