@@ -1,0 +1,35 @@
+# Build outputs & caches
+build/
+.forge-cache/
+.gradle/
+out/
+target/
+*.class
+*.o
+*.so
+*.dll
+*.dylib
+
+# Release/distribution artifacts (published via GitHub Releases / CI)
+dist/*.jar
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# IDEs & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs & temp files
+*.log
+*.tmp
+crash-reports/
+world/
+world_clean/
+server.properties
+eula.txt

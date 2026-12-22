@@ -1,0 +1,33 @@
+[Unit]
+Description=Forge 1.16.5 Dedicated Server (MultiForge)
+After=network.target
+
+[Service]
+Type=simple
+# Replace with a dedicated non-root user and your server directory
+User=minecraft
+WorkingDirectory=/srv/minecraft
+# Java 21 + Generational ZGC + Panama FFM backend (remove --enable-preview/--enable-native-access for Java 11/17 G1GC)
+ExecStart=/usr/bin/java \
+  -Xms4G -Xmx8G \
+  -XX:+UseZGC -XX:+ZGenerational \
+  --enable-preview \
+  --enable-native-access=ALL-UNNAMED \
+  --add-opens=java.base/java.lang=ALL-UNNAMED \
+  --add-opens=java.base/java.util=ALL-UNNAMED \
+  --add-opens=java.base/java.util.jar=ALL-UNNAMED \
+  --add-opens=java.base/java.util.concurrent=ALL-UNNAMED \
+  --add-opens=java.base/java.security=ALL-UNNAMED \
+  --add-opens=java.base/java.lang.invoke=ALL-UNNAMED \
+  --add-opens=java.base/java.nio=ALL-UNNAMED \
+  --add-opens=java.base/java.io=ALL-UNNAMED \
+  --add-opens=java.base/java.net=ALL-UNNAMED \
+  --add-opens=java.base/sun.nio.ch=ALL-UNNAMED \
+  --add-opens=java.base/java.lang.reflect=ALL-UNNAMED \
+  --add-exports=java.base/sun.security.util=ALL-UNNAMED \
+  -jar forge-1.16.5-36.2.39.jar nogui
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=multi-user.target

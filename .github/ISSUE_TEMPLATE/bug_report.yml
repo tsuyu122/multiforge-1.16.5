@@ -1,0 +1,50 @@
+name: Bug Report
+description: Report a crash, deadlock, Mixin conflict, or unexpected behavior in MultiForge 1.16.5
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Description
+      description: Clearly describe what happened and what you expected to happen.
+    validations:
+      required: true
+  - type: input
+    id: multiforge_version
+    attributes:
+      label: MultiForge Version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: forge_version
+    attributes:
+      label: Forge Version
+      placeholder: "1.16.5-36.2.39"
+    validations:
+      required: true
+  - type: dropdown
+    id: java_version
+    attributes:
+      label: Java Version
+      options:
+        - Java 11
+        - Java 17
+        - Java 21 (Panama-CPU-AVX2)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: status_output
+    attributes:
+      label: "/multiforge status" output & JVM flags
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Crash Report / Mod List
+      description: Paste relevant stack traces, thread dumps, or conflicting mod versions (redact IPs/tokens).
+      render: text
+    validations:
+      required: true

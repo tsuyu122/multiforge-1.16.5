@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.multiforge.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": [
+    "ExplosionMixin",
+    "ServerChunkProviderMixin",
+    "ServerWorldMixin",
+    "UtilMixin",
+    "WorldMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
