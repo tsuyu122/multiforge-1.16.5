@@ -100,6 +100,10 @@ public final class ExplosionParity {
             if (engine.metrics().getParallelExposures() != before + 1) {
                 return "the parallel exposure path did not run";
             }
+            // 10 health and no motion for every pig would make the comparison meaningless.
+            if (vanilla.matches("(10\\.0\\(0\\.0, 0\\.0, 0\\.0\\);)+")) {
+                return "the explosion did not touch any entity";
+            }
             return vanilla.equals(parallel) ? null : "entities differ\nvanilla:    " + vanilla + "\nmultiforge: " + parallel;
         } finally {
             engine.settings().enabled = wasEnabled;
