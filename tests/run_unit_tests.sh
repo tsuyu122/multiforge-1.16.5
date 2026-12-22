@@ -19,5 +19,10 @@ javac --release 8 -cp "$MOD_JAR:$LOG4J" -d "$ROOT_DIR/build/tests" "$ROOT_DIR/te
 echo "=== MODE 1: Standard JVM (JavaParallelBackend fallback) ==="
 java -Dmultiforge.native.lib="$NATIVE_LIB" -cp "$ROOT_DIR/build/tests:$MOD_JAR:$LOG4J" MultiForgeUnitTest
 
+if [ -n "${JAVA8:-}" ]; then
+  echo "=== MODE 3: Java 8 ==="
+  "$JAVA8" -cp "$ROOT_DIR/build/tests:$MOD_JAR:$LOG4J" MultiForgeUnitTest
+fi
+
 echo "=== MODE 2: Java 21 Panama FFM Native ==="
 java --enable-preview --enable-native-access=ALL-UNNAMED -Dmultiforge.native.lib="$NATIVE_LIB" -cp "$ROOT_DIR/build/tests:$MOD_JAR:$LOG4J" MultiForgeUnitTest

@@ -17,6 +17,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up JDK 8 (the usual Java for 1.16.5 servers)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "8"
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -36,10 +42,12 @@ jobs:
         run: bash build.sh
 
       - name: Run unit tests (JavaParallelBackend + Panama-CPU-AVX2)
-        run: bash tests/run_unit_tests.sh
+        run: JAVA8="$JAVA_HOME_8_X64/bin/java" bash tests/run_unit_tests.sh
 
       - name: Apply mixins against Forge (no EULA, no world)
-        run: bash tests/run_mixin_audit.sh
+        run: |
+          SERVER_JAVA="$JAVA_HOME_8_X64/bin/java" bash tests/run_mixin_audit.sh
+          bash tests/run_mixin_audit.sh
 
       - name: Upload JAR artifact
         uses: actions/upload-artifact@v4
