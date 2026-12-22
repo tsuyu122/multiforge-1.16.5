@@ -56,6 +56,8 @@ java -Xms4G -Xmx8G -XX:+UseG1GC \
 
 **Java 21 on Linux x86_64 (ZGC + `Panama-CPU-AVX2`):** add `-XX:+UseZGC -XX:+ZGenerational --enable-preview --enable-native-access=ALL-UNNAMED` (replacing `-XX:+UseG1GC`).
 
+**Pterodactyl:** import [`deploy/pterodactyl/egg-multiforge-1.16.5.json`](deploy/pterodactyl/egg-multiforge-1.16.5.json) or follow [`deploy/pterodactyl/README.md`](deploy/pterodactyl/README.md).
+
 ## Config & commands
 
 Config is generated at `config/multiforge.toml`:

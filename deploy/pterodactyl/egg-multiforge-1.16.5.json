@@ -1,0 +1,87 @@
+{
+  "_comment": "Pterodactyl Egg for Forge 1.16.5 with MultiForge (server-only).",
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "exported_at": "2026-12-22T06:22:00+00:00",
+  "name": "Forge 1.16.5 + MultiForge",
+  "author": "tsuyu122",
+  "description": "Forge 1.16.5 dedicated server with the MultiForge server-side multicore mod pre-installed from GitHub Releases.",
+  "features": [
+    "eula",
+    "java_version",
+    "pid_limit"
+  ],
+  "docker_images": {
+    "Java 21 (Panama AVX2 + ZGC)": "ghcr.io/pterodactyl/yolks:java_21",
+    "Java 17 (G1GC)": "ghcr.io/pterodactyl/yolks:java_17"
+  },
+  "file_denylist": [],
+  "startup": "java -Xms128M -XX:MaxRAMPercentage=90.0 -Dterminal.jline=false -Dterminal.ansi=true {{JVM_FLAGS}} -jar {{SERVER_JARFILE}} nogui",
+  "config": {
+    "files": "{\r\n    \"server.properties\": {\r\n        \"parser\": \"properties\",\r\n        \"find\": {\r\n            \"server-ip\": \"0.0.0.0\",\r\n            \"server-port\": \"{{server.build.default.port}}\",\r\n            \"query.port\": \"{{server.build.default.port}}\"\r\n        }\r\n    }\r\n}",
+    "startup": "{\r\n    \"done\": \")! For help, type \"\r\n}",
+    "logs": "{}",
+    "stop": "stop"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\nset -euo pipefail\n\nmkdir -p /mnt/server/mods\ncd /mnt/server\n\nFORGE_FULL=\"${MC_VERSION}-${FORGE_VERSION}\"\nINSTALLER_URL=\"https://maven.minecraftforge.net/net/minecraftforge/forge/${FORGE_FULL}/forge-${FORGE_FULL}-installer.jar\"\n\necho \"Downloading Forge ${FORGE_FULL} installer...\"\ncurl -fsSL -o installer.jar \"${INSTALLER_URL}\"\njava -jar installer.jar --installServer\nrm -f installer.jar installer.jar.log\n\nif [ -f \"forge-${FORGE_FULL}.jar\" ]; then\n  mv \"forge-${FORGE_FULL}.jar\" \"${SERVER_JARFILE}\"\nfi\n\nMF_URL=\"https://github.com/tsuyu122/multiforge-1.16.5/releases/download/v${MULTIFORGE_VERSION}/multiforge-1.16.5-${MULTIFORGE_VERSION}.jar\"\necho \"Downloading MultiForge v${MULTIFORGE_VERSION}...\"\ncurl -fsSL -o \"mods/multiforge-1.16.5-${MULTIFORGE_VERSION}.jar\" \"${MF_URL}\"\n\necho \"Done.\"\n",
+      "container": "eclipse-temurin:17-jdk",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": [
+    {
+      "name": "Server Jar File",
+      "description": "Name of the Forge server jar file.",
+      "env_variable": "SERVER_JARFILE",
+      "default_value": "server.jar",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+      "field_type": "text"
+    },
+    {
+      "name": "Minecraft Version",
+      "description": "Target Minecraft version (MultiForge v1.0.x is for 1.16.5).",
+      "env_variable": "MC_VERSION",
+      "default_value": "1.16.5",
+      "user_viewable": true,
+      "user_editable": false,
+      "rules": "required|string|max:20",
+      "field_type": "text"
+    },
+    {
+      "name": "Forge Version",
+      "description": "Forge build version (default: 36.2.39).",
+      "env_variable": "FORGE_VERSION",
+      "default_value": "36.2.39",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:20",
+      "field_type": "text"
+    },
+    {
+      "name": "MultiForge Version",
+      "description": "MultiForge release version without leading 'v' (e.g. 1.0.0).",
+      "env_variable": "MULTIFORGE_VERSION",
+      "default_value": "1.0.0",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:20",
+      "field_type": "text"
+    },
+    {
+      "name": "JVM Flags",
+      "description": "Flags for your chosen Java image. Java 21 default enables ZGC + Panama AVX2. For Java 17, replace -XX:+UseZGC -XX:+ZGenerational --enable-preview --enable-native-access=ALL-UNNAMED with -XX:+UseG1GC.",
+      "env_variable": "JVM_FLAGS",
+      "default_value": "-XX:+UseZGC -XX:+ZGenerational --enable-preview --enable-native-access=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.jar=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.security=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-exports=java.base/sun.security.util=ALL-UNNAMED",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:1500",
+      "field_type": "text"
+    }
+  ]
+}
