@@ -24,6 +24,7 @@ public final class MultiForgeUnitTest {
         testConfigTomlRoundTrip();
         testRegionTreeSplitMerge();
         testExecutorPumpAndIsolation();
+        testPoolsReachConfiguredSize();
         testMetricsWindow();
         testComputeBackends();
         System.out.println("ALL_UNIT_TESTS_PASSED");
@@ -138,6 +139,29 @@ public final class MultiForgeUnitTest {
             assertTrue(elapsedMs < 2300L, "Circuit breaker should return near 1500ms, took " + elapsedMs + "ms");
             assertTrue(metrics.getTimeoutTrips() >= 1L, "Timeout trip metric should increment");
             System.out.println("[PASS] testExecutorPumpAndIsolation (timeoutMs=" + elapsedMs + ")");
+        }
+    }
+
+    private static void testPoolsReachConfiguredSize() {
+        MultiForgeConfig cfg = new MultiForgeConfig();
+        cfg.computeWorkerThreads = 12;
+        TickMetrics metrics = new TickMetrics();
+        try (AdaptiveTickExecutor exec = new AdaptiveTickExecutor(cfg, new AdaptiveRegionTree(cfg), metrics)) {
+            // Every slice blocks until all 12 are running, which only works with 12 live threads.
+            java.util.concurrent.CountDownLatch all = new java.util.concurrent.CountDownLatch(12);
+            AtomicInteger met = new AtomicInteger();
+            exec.runParallelSlices(12, slice -> {
+                all.countDown();
+                try {
+                    if (all.await(2L, java.util.concurrent.TimeUnit.SECONDS)) {
+                        met.incrementAndGet();
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }, null);
+            assertTrue(met.get() == 12, "Compute pool ran fewer than 12 threads at once (" + met.get() + " slices met)");
+            System.out.println("[PASS] testPoolsReachConfiguredSize");
         }
     }
 

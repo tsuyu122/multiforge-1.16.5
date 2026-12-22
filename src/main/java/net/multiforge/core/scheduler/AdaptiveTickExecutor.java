@@ -51,34 +51,26 @@ public final class AdaptiveTickExecutor implements AutoCloseable {
         int memThreads = config.effectiveMemoryThreads();
         int terrainThreads = config.effectiveTerrainThreads();
 
-        this.regionPool = new ThreadPoolExecutor(
-            Math.min(4, maxRegions),
-            maxRegions,
-            60L, TimeUnit.SECONDS,
+        this.regionPool = fixedPool(maxRegions, 60L, "MultiForge-Region-");
+        this.computePool = fixedPool(computeThreads, 30L, "MultiForge-Compute-");
+        this.memoryPool = fixedPool(memThreads, 30L, "MultiForge-Mem-");
+        this.terrainPool = fixedPool(terrainThreads, 15L, "MultiForge-Terrain-");
+    }
+
+    /**
+     * A ThreadPoolExecutor with an unbounded queue never grows past its core size, so the
+     * core size has to be the real thread count; idle threads are still allowed to exit.
+     */
+    private static ThreadPoolExecutor fixedPool(int threads, long keepAliveSeconds, String prefix) {
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(
+            threads,
+            threads,
+            keepAliveSeconds, TimeUnit.SECONDS,
             new LinkedBlockingQueue<>(),
-            namedFactory("MultiForge-Region-")
+            namedFactory(prefix)
         );
-        this.computePool = new ThreadPoolExecutor(
-            Math.min(4, computeThreads),
-            computeThreads,
-            30L, TimeUnit.SECONDS,
-            new LinkedBlockingQueue<>(),
-            namedFactory("MultiForge-Compute-")
-        );
-        this.memoryPool = new ThreadPoolExecutor(
-            0,
-            memThreads,
-            30L, TimeUnit.SECONDS,
-            new LinkedBlockingQueue<>(),
-            namedFactory("MultiForge-Mem-")
-        );
-        this.terrainPool = new ThreadPoolExecutor(
-            0,
-            terrainThreads,
-            15L, TimeUnit.SECONDS,
-            new LinkedBlockingQueue<>(),
-            namedFactory("MultiForge-Terrain-")
-        );
+        pool.allowCoreThreadTimeOut(true);
+        return pool;
     }
 
     public static boolean isWorkerThread() {
