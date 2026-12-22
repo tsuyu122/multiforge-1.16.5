@@ -1,6 +1,6 @@
-# Contributing to MultiForge 1.16.5
+# Contributing to MultiForge
 
-Thank you for your interest in contributing! This project focuses on **clean, drop-in, server-only** multicore scaling for Forge `1.16.5`.
+Thank you for your interest in contributing! This project focuses on **clean, drop-in, server-only** multicore scaling for Forge and NeoForge servers.
 
 ## Requirements
 
@@ -23,6 +23,19 @@ bash tests/run_unit_tests.sh
 ```
 
 > **Note:** Never commit Minecraft/Forge server JARs, decompiled `net/minecraft/*` sources, or compiled `dist/*.jar` artifacts into Git.
+
+## Ports (1.18.2, 1.20.1, 1.21.1)
+
+Each `versions/<minecraft>/` folder is its own Gradle project. Shared code is in `versions/common/`, and `net/multiforge/core` comes from the 1.16.5 sources.
+
+```bash
+cd versions/1.20.1
+./gradlew build runGameTestServer   # JDK 17; 1.21.1 needs JDK 21
+```
+
+The game test compares blocks, random number use, entity damage and knockback with vanilla. It runs on the GameTest server, so no EULA is needed. Keep it passing, and extend it when you parallelize anything new.
+
+Two traps already hit here: the first constant `16` in `Explosion.explode()` is an unused local, not the loop bound; and running chunk tasks while workers read blocks changes results (`AdaptiveTickExecutor.afterStall`).
 
 ## Coding Guidelines
 
