@@ -45,7 +45,7 @@ Also tested for 96s on Temurin Java 17 with 8 mods (`MultiForge`, `ModernFix 5.1
 
 ## Install
 
-Put `multiforge-1.16.5-1.3.0.jar` into your Forge `1.16.5` (`36.2.39+`) server's `mods/` folder.
+Put `multiforge-1.16.5-1.4.0.jar` into your Forge `1.16.5` (`36.2.39+`) server's `mods/` folder.
 
 **Java 8:** no extra flags.
 ```bash
