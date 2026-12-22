@@ -1,0 +1,60 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+
+def modVersion = file('../../VERSION').text.trim()
+version = modVersion
+group = 'net.multiforge'
+base.archivesName = "multiforge-${minecraft_version}"
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// The loader-independent core is shared with the 1.16.5 build.
+def syncCore = tasks.register('syncCore', Sync) {
+    from '../../src/main/java'
+    include 'net/multiforge/core/**'
+    into layout.buildDirectory.dir('core-src')
+}
+
+sourceSets.main {
+    java {
+        srcDir '../common/java'
+        srcDir '../common/test'
+        srcDir syncCore
+    }
+}
+
+neoForge {
+    version = project.neo_version
+    runs {
+        configureEach {
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'multiforge'
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+        }
+    }
+    mods {
+        multiforge { sourceSet sourceSets.main }
+    }
+}
+
+tasks.named('processResources', ProcessResources) {
+    def props = [mod_version: modVersion, minecraft_version: minecraft_version]
+    inputs.properties props
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}
+
+tasks.named('jar', Jar) {
+    // Game tests are for the dev server only.
+    exclude 'net/multiforge/test/**', 'data/**'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
