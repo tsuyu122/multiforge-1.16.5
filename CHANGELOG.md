@@ -4,6 +4,11 @@ All notable changes to MultiForge 1.16.5 are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-22
+
+### Added
+- Forge 1.18.2 build with parallel explosion raymarching and the vanilla parity test.
+
 ## [1.4.0] - 2026-12-22
 
 ### Added
