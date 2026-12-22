@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 340" width="820" height="340" role="img" aria-label="Stock Forge 1.16.5 vs MultiForge v1.0.0 Overworld MSPT">
+  <style>
+    .bg { fill: #0d1117; stroke: #30363d; stroke-width: 1; }
+    .title { font: 600 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e6edf3; }
+    .sub { font: 400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #8b949e; }
+    .axis { stroke: #30363d; stroke-width: 1; }
+    .grid { stroke: #21262d; stroke-width: 1; stroke-dasharray: 3,3; }
+    .budget { stroke: #f85149; stroke-width: 1.5; stroke-dasharray: 6,4; }
+    .budget-lbl { font: 600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #f85149; }
+    .tick { font: 400 11px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #8b949e; }
+    .cat { font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #c9d1d9; }
+    .catsub { font: 400 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #8b949e; }
+    .val { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #e6edf3; }
+    .val-mf { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #58a6ff; }
+    .delta { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #3fb950; }
+    .leg { font: 400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #c9d1d9; }
+  </style>
+
+  <rect class="bg" x="0.5" y="0.5" width="819" height="339" rx="10"/>
+
+  <!-- Header -->
+  <text class="title" x="32" y="34">Overworld MSPT: Stock Forge vs MultiForge v1.0.0</text>
+  <text class="sub" x="32" y="54">Lower is better · Xeon E5-2699 v3 (36T) · Forge 1.16.5-36.2.39 · Java 21 (Panama-CPU-AVX2) · -Xms1G -Xmx3G</text>
+
+  <!-- Legend -->
+  <rect x="572" y="23" width="12" height="12" rx="2" fill="#484f58"/>
+  <text class="leg" x="590" y="33">Stock Forge</text>
+  <rect x="682" y="23" width="12" height="12" rx="2" fill="#1f6feb"/>
+  <text class="leg" x="700" y="33">MultiForge</text>
+
+  <!-- Plot area: x=80..780 (w=700), y=90..265 (h=175), scale: 0..60ms -->
+  <!-- y(ms) = 265 - (ms / 60) * 175 -->
+  <line class="grid" x1="80" y1="265" x2="780" y2="265"/>
+  <text class="tick" x="70" y="269" text-anchor="end">0 ms</text>
+
+  <line class="grid" x1="80" y1="221.25" x2="780" y2="221.25"/>
+  <text class="tick" x="70" y="225" text-anchor="end">15 ms</text>
+
+  <line class="grid" x1="80" y1="177.5" x2="780" y2="177.5"/>
+  <text class="tick" x="70" y="181" text-anchor="end">30 ms</text>
+
+  <line class="grid" x1="80" y1="133.75" x2="780" y2="133.75"/>
+  <text class="tick" x="70" y="138" text-anchor="end">45 ms</text>
+
+  <!-- 50ms budget line: y = 265 - (50/60)*175 = 119.17 -->
+  <line class="budget" x1="80" y1="119.2" x2="780" y2="119.2"/>
+  <text class="budget-lbl" x="776" y="113" text-anchor="end">50 ms budget (20 TPS limit)</text>
+
+  <line class="grid" x1="80" y1="90" x2="780" y2="90"/>
+  <text class="tick" x="70" y="94" text-anchor="end">60 ms</text>
+
+  <!-- Group 1: 512 TNT Chain (center x=200) -->
+  <!-- Stock: 30.293ms -> h=88.35, y=176.65 -->
+  <rect x="132" y="176.6" width="58" height="88.4" rx="4" fill="#484f58"/>
+  <text class="val" x="161" y="169" text-anchor="middle">30.29</text>
+  <!-- MultiForge: 17.464ms -> h=50.94, y=214.06 -->
+  <rect x="200" y="214.1" width="58" height="50.9" rx="4" fill="#1f6feb"/>
+  <text class="val-mf" x="229" y="206" text-anchor="middle">17.46</text>
+  <text class="delta" x="229" y="191" text-anchor="middle">-42.3%</text>
+  <text class="cat" x="195" y="290" text-anchor="middle">512-TNT Chain</text>
+  <text class="catsub" x="195" y="307" text-anchor="middle">20.00 vs 20.00 TPS</text>
+
+  <!-- Group 2: 1024 TNT Chain (center x=430) -->
+  <!-- Stock: 51.614ms -> h=150.54, y=114.46 -->
+  <rect x="367" y="114.5" width="58" height="150.5" rx="4" fill="#6e4040"/>
+  <text class="val" x="396" y="107" text-anchor="middle">51.61</text>
+  <!-- MultiForge: 41.533ms -> h=121.14, y=143.86 -->
+  <rect x="435" y="143.9" width="58" height="121.1" rx="4" fill="#1f6feb"/>
+  <text class="val-mf" x="464" y="137" text-anchor="middle">41.53</text>
+  <text class="delta" x="464" y="122" text-anchor="middle">-19.5%</text>
+  <text class="cat" x="430" y="290" text-anchor="middle">1024-TNT Chain</text>
+  <text class="catsub" x="430" y="307" text-anchor="middle">19.38 vs 20.00 TPS</text>
+
+  <!-- Group 3: 700-Entity Mix (center x=665) -->
+  <!-- Stock: 12.815ms -> h=37.38, y=227.62 -->
+  <rect x="602" y="227.6" width="58" height="37.4" rx="4" fill="#484f58"/>
+  <text class="val" x="631" y="220" text-anchor="middle">12.82</text>
+  <!-- MultiForge: 11.849ms -> h=34.56, y=230.44 -->
+  <rect x="670" y="230.4" width="58" height="34.6" rx="4" fill="#1f6feb"/>
+  <text class="val-mf" x="699" y="223" text-anchor="middle">11.85</text>
+  <text class="delta" x="699" y="208" text-anchor="middle">-7.5%</text>
+  <text class="cat" x="665" y="290" text-anchor="middle">700-Entity Mix</text>
+  <text class="catsub" x="665" y="307" text-anchor="middle">480 items · 160 arrows · 60 villagers</text>
+
+  <!-- X axis baseline -->
+  <line class="axis" x1="80" y1="265" x2="780" y2="265"/>
+</svg>

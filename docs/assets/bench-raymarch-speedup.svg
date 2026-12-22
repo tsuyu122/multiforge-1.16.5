@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 265" width="820" height="265" role="img" aria-label="256 TNT Raymarch Speedup and Java 17 Modpack Stress Test">
+  <style>
+    .bg { fill: #0d1117; stroke: #30363d; stroke-width: 1; }
+    .div { stroke: #21262d; stroke-width: 1; }
+    .title { font: 600 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e6edf3; }
+    .sub { font: 400 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #8b949e; }
+    .lbl { font: 500 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #c9d1d9; }
+    .num { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #e6edf3; }
+    .num-green { font: 700 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #3fb950; }
+    .big { font: 700 28px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #58a6ff; }
+    .big-green { font: 700 28px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #3fb950; }
+    .stat-lbl { font: 400 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #8b949e; }
+    .chip { fill: #161b22; stroke: #30363d; stroke-width: 1; }
+    .chip-txt { font: 500 11px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #c9d1d9; }
+  </style>
+
+  <rect class="bg" x="0.5" y="0.5" width="819" height="264" rx="10"/>
+
+  <!-- Left panel: Raymarch micro-benchmark -->
+  <text class="title" x="30" y="34">256-TNT Explosion Raymarch</text>
+  <text class="sub" x="30" y="52">/multiforge bench 256 · 1,134 hits (exact parity)</text>
+
+  <!-- 1-thread bar: 83.65ms -> w=290 -->
+  <text class="lbl" x="30" y="88">1-Thread Java</text>
+  <rect x="30" y="96" width="290" height="22" rx="4" fill="#484f58"/>
+  <text class="num" x="328" y="112">83.65 ms</text>
+
+  <!-- Panama bar: 9.82ms -> (9.82/83.65)*290 = 34 -->
+  <text class="lbl" x="30" y="146">Panama-CPU-AVX2 (36T)</text>
+  <rect x="30" y="154" width="34" height="22" rx="4" fill="#1f6feb"/>
+  <text class="num" x="72" y="170">9.82 ms</text>
+  <text class="num-green" x="140" y="170">8.52x faster</text>
+
+  <rect class="chip" x="30" y="200" width="175" height="34" rx="6"/>
+  <text class="chip-txt" x="42" y="221">ChunkGen 16x16: -4.4%</text>
+  <rect class="chip" x="215" y="200" width="175" height="34" rx="6"/>
+  <text class="chip-txt" x="227" y="221">1024-TNT: 6.10s vs 7.43s</text>
+
+  <!-- Vertical divider -->
+  <line class="div" x1="418" y1="24" x2="418" y2="240"/>
+
+  <!-- Right panel: Java 17 8-mod stress test -->
+  <text class="title" x="444" y="34">Java 17 Modpack Stress Test (96s)</text>
+  <text class="sub" x="444" y="52">8 mods incl. ModernFix + FerriteCore · Java-Parallel-CPU</text>
+
+  <text class="big-green" x="444" y="102">20.00</text>
+  <text class="stat-lbl" x="444" y="119">Mean TPS</text>
+
+  <text class="big" x="572" y="102">3.97<tspan font-size="14" fill="#8b949e"> ms</tspan></text>
+  <text class="stat-lbl" x="572" y="119">60s Avg MSPT</text>
+
+  <!-- Proportional latency bars: scale 0..6ms -> w=190 (x=548) -->
+  <text class="lbl" x="444" y="152">60s avg</text>
+  <rect x="548" y="141" width="126" height="12" rx="3" fill="#238636"/>
+  <text class="num" x="682" y="151">3.97 ms</text>
+
+  <text class="lbl" x="444" y="176">P95 latency</text>
+  <rect x="548" y="165" width="141" height="12" rx="3" fill="#1f6feb"/>
+  <text class="num" x="697" y="175">4.46 ms</text>
+
+  <text class="lbl" x="444" y="200">P99 latency</text>
+  <rect x="548" y="189" width="172" height="12" rx="3" fill="#388bfd"/>
+  <text class="num" x="728" y="199">5.42 ms</text>
+
+  <text class="stat-lbl" x="444" y="232">WorkerErrors=0 · TimeoutTrips=0 · MixinErrors=0 · CME=0 · SIGSEGV=0</text>
+</svg>
