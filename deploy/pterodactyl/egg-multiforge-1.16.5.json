@@ -15,7 +15,8 @@
   ],
   "docker_images": {
     "Java 21 (Panama AVX2 + ZGC)": "ghcr.io/pterodactyl/yolks:java_21",
-    "Java 17 (G1GC)": "ghcr.io/pterodactyl/yolks:java_17"
+    "Java 17 (G1GC)": "ghcr.io/pterodactyl/yolks:java_17",
+    "Java 8 (clear JVM Flags)": "ghcr.io/pterodactyl/yolks:java_8"
   },
   "file_denylist": [],
   "startup": "java -Xms128M -XX:MaxRAMPercentage=90.0 -Dterminal.jline=false -Dterminal.ansi=true {{JVM_FLAGS}} -jar {{SERVER_JARFILE}} nogui",
@@ -75,7 +76,7 @@
     },
     {
       "name": "JVM Flags",
-      "description": "Flags for your chosen Java image. Java 21 default enables ZGC + Panama AVX2. For Java 17, replace -XX:+UseZGC -XX:+ZGenerational --enable-preview --enable-native-access=ALL-UNNAMED with -XX:+UseG1GC.",
+      "description": "Flags for your chosen Java image. Java 21 default enables ZGC + Panama AVX2. For Java 8, clear this field. For Java 17, replace -XX:+UseZGC -XX:+ZGenerational --enable-preview --enable-native-access=ALL-UNNAMED with -XX:+UseG1GC.",
       "env_variable": "JVM_FLAGS",
       "default_value": "-XX:+UseZGC -XX:+ZGenerational --enable-preview --enable-native-access=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.jar=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.security=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-exports=java.base/sun.security.util=ALL-UNNAMED",
       "user_viewable": true,
