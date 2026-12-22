@@ -83,22 +83,18 @@ chunkFastPath = true
 unlockBackgroundThreads = true
 backgroundThreads = 0
 computeWorkerThreads = 0
-memoryWorkerThreads = 0
-terrainGenThreads = 0
 regionTimeoutMs = 5000
 
 [regions]
 initialRegions = 4
 maxRegions = 0
 minRegionChunkSpan = 4
-targetTickBudgetMs = 25.0
 splitMsptThreshold = 32.0
 mergeMsptThreshold = 12.0
 hysteresisTicks = 100
 
 [native]
 nativeBackendEnabled = true
-gpuEnabled = false
 ```
 
 Commands:

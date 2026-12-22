@@ -30,17 +30,13 @@ public final class MultiForgeConfig {
     public int maxRegions = 0; // 0 = auto: max(4, cores / 2)
     public int minRegionChunkSpan = 4;
     public int computeWorkerThreads = 0; // 0 = auto: cores
-    public int memoryWorkerThreads = 0; // 0 = auto: min(8, max(2, cores / 2))
-    public int terrainGenThreads = 0; // 0 = auto: cores
 
-    public double targetTickBudgetMs = 25.0;
     public double splitMsptThreshold = 32.0;
     public double mergeMsptThreshold = 12.0;
     public int hysteresisTicks = 100;
     public long regionTimeoutMs = 5000L;
 
     public boolean nativeBackendEnabled = true;
-    public boolean gpuEnabled = false;
     public String entityDenylist = "minecraft:player,minecraft:villager,minecraft:wandering_trader";
 
     private volatile Set<String> parsedDenylist = parseDenylist(entityDenylist);
@@ -52,16 +48,6 @@ public final class MultiForgeConfig {
 
     public int effectiveComputeThreads() {
         if (computeWorkerThreads > 0) return computeWorkerThreads;
-        return Math.max(2, Runtime.getRuntime().availableProcessors());
-    }
-
-    public int effectiveMemoryThreads() {
-        if (memoryWorkerThreads > 0) return memoryWorkerThreads;
-        return Math.min(8, Math.max(2, Runtime.getRuntime().availableProcessors() / 2));
-    }
-
-    public int effectiveTerrainThreads() {
-        if (terrainGenThreads > 0) return terrainGenThreads;
         return Math.max(2, Runtime.getRuntime().availableProcessors());
     }
 
@@ -153,15 +139,11 @@ public final class MultiForgeConfig {
         maxRegions = Math.max(0, getInt(kv, "regions.maxRegions", maxRegions));
         minRegionChunkSpan = Math.max(2, getInt(kv, "regions.minRegionChunkSpan", minRegionChunkSpan));
         computeWorkerThreads = Math.max(0, getInt(kv, "threading.computeWorkerThreads", computeWorkerThreads));
-        memoryWorkerThreads = Math.max(0, getInt(kv, "threading.memoryWorkerThreads", memoryWorkerThreads));
-        terrainGenThreads = Math.max(0, getInt(kv, "threading.terrainGenThreads", terrainGenThreads));
-        targetTickBudgetMs = getDouble(kv, "regions.targetTickBudgetMs", targetTickBudgetMs);
         splitMsptThreshold = getDouble(kv, "regions.splitMsptThreshold", splitMsptThreshold);
         mergeMsptThreshold = getDouble(kv, "regions.mergeMsptThreshold", mergeMsptThreshold);
         hysteresisTicks = Math.max(10, getInt(kv, "regions.hysteresisTicks", hysteresisTicks));
         regionTimeoutMs = Math.max(1000L, getLong(kv, "threading.regionTimeoutMs", regionTimeoutMs));
         nativeBackendEnabled = getBool(kv, "native.nativeBackendEnabled", nativeBackendEnabled);
-        gpuEnabled = getBool(kv, "native.gpuEnabled", gpuEnabled);
         if (kv.containsKey("entities.entityDenylist")) {
             entityDenylist = kv.get("entities.entityDenylist");
         }
@@ -201,8 +183,6 @@ public final class MultiForgeConfig {
         sb.append("backgroundThreads = ").append(backgroundThreads).append("\n");
         sb.append("# 0 = auto (availableProcessors)\n");
         sb.append("computeWorkerThreads = ").append(computeWorkerThreads).append("\n");
-        sb.append("memoryWorkerThreads = ").append(memoryWorkerThreads).append("\n");
-        sb.append("terrainGenThreads = ").append(terrainGenThreads).append("\n");
         sb.append("# Circuit breaker timeout (ms) preventing ServerHangWatchdog deadlocks\n");
         sb.append("regionTimeoutMs = ").append(regionTimeoutMs).append("\n\n");
 
@@ -211,7 +191,6 @@ public final class MultiForgeConfig {
         sb.append("# 0 = auto (max(4, cores / 2))\n");
         sb.append("maxRegions = ").append(maxRegions).append("\n");
         sb.append("minRegionChunkSpan = ").append(minRegionChunkSpan).append("\n");
-        sb.append("targetTickBudgetMs = ").append(targetTickBudgetMs).append("\n");
         sb.append("splitMsptThreshold = ").append(splitMsptThreshold).append("\n");
         sb.append("mergeMsptThreshold = ").append(mergeMsptThreshold).append("\n");
         sb.append("hysteresisTicks = ").append(hysteresisTicks).append("\n\n");
@@ -219,7 +198,6 @@ public final class MultiForgeConfig {
         sb.append("[native]\n");
         sb.append("# Use Java 21 Panama FFM AVX2/OpenMP backend when available; auto-falls back to JavaParallelBackend\n");
         sb.append("nativeBackendEnabled = ").append(nativeBackendEnabled).append("\n");
-        sb.append("gpuEnabled = ").append(gpuEnabled).append("\n");
         return sb.toString();
     }
 

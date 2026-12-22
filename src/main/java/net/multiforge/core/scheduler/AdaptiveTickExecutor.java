@@ -36,8 +36,6 @@ public final class AdaptiveTickExecutor implements AutoCloseable {
     private final TickMetrics metrics;
     private final ExecutorService regionPool;
     private final ExecutorService computePool;
-    private final ExecutorService memoryPool;
-    private final ExecutorService terrainPool;
     private final AtomicBoolean closed = new AtomicBoolean(false);
     private final AtomicLong lastErrorLogMs = new AtomicLong(0L);
 
@@ -48,13 +46,9 @@ public final class AdaptiveTickExecutor implements AutoCloseable {
 
         int maxRegions = config.effectiveMaxRegions();
         int computeThreads = config.effectiveComputeThreads();
-        int memThreads = config.effectiveMemoryThreads();
-        int terrainThreads = config.effectiveTerrainThreads();
 
         this.regionPool = fixedPool(maxRegions, 60L, "MultiForge-Region-");
         this.computePool = fixedPool(computeThreads, 30L, "MultiForge-Compute-");
-        this.memoryPool = fixedPool(memThreads, 30L, "MultiForge-Mem-");
-        this.terrainPool = fixedPool(terrainThreads, 15L, "MultiForge-Terrain-");
     }
 
     /**
@@ -202,14 +196,6 @@ public final class AdaptiveTickExecutor implements AutoCloseable {
         return this.computePool;
     }
 
-    public ExecutorService memoryPool() {
-        return this.memoryPool;
-    }
-
-    public ExecutorService terrainPool() {
-        return this.terrainPool;
-    }
-
     private static ThreadFactory namedFactory(String prefix) {
         AtomicInteger idx = new AtomicInteger(1);
         return r -> {
@@ -232,8 +218,6 @@ public final class AdaptiveTickExecutor implements AutoCloseable {
         if (this.closed.compareAndSet(false, true)) {
             shutdownPool(this.regionPool);
             shutdownPool(this.computePool);
-            shutdownPool(this.memoryPool);
-            shutdownPool(this.terrainPool);
         }
     }
 
