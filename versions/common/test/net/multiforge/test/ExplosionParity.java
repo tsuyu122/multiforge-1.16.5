@@ -10,6 +10,7 @@ import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.multiforge.modern.ExplosionBench;
 import net.multiforge.modern.ModernEngine;
 
 /** Runs the same explosion through vanilla and through MultiForge and compares the blocks. */
@@ -77,6 +78,14 @@ public final class ExplosionParity {
                         + " missing=" + missing + " extra=" + extra + " vanillaRepeatable=" + stable;
                 }
                 total += vanilla.size();
+            }
+            String bench = ExplosionBench.run(level, explosion.get(), centre.getX() + 0.5, centre.getY() + 0.5,
+                centre.getZ() + 0.5, 4.0f);
+            if (bench.contains("Failed")) {
+                return bench;
+            }
+            if (centre.getX() == 8) {
+                System.out.println(bench);
             }
             return total > 0 ? null : "the explosion affected no blocks, so nothing was compared";
         } finally {
