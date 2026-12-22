@@ -4,6 +4,18 @@ All notable changes to MultiForge 1.16.5 are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-22
+
+### Fixed
+- A crowd of entities inside a single region never ran in parallel.
+- Workers kept ticking after the circuit breaker returned control to the server thread.
+- One throwing entity skipped the rest of its region for that tick.
+- `maxRegions` could be exceeded when several regions were hot at once.
+
+### Changed
+- Each dimension has its own region tree, released when the world unloads.
+- `/multiforge regions` lists regions per dimension.
+
 ## [1.1.0] - 2026-12-22
 
 ### Added
