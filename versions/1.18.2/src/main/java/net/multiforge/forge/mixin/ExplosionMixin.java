@@ -40,8 +40,11 @@ public abstract class ExplosionMixin {
         multiforge$blocks = ExplosionKernel.collect((Explosion) (Object) this, level, damageCalculator, x, y, z, radius);
     }
 
-    /** With the blocks already computed, the outer ray loop runs zero times. */
-    @ModifyConstant(method = "explode", constant = @Constant(intValue = 16, ordinal = 0))
+    /**
+     * With the blocks already computed, the outer ray loop runs zero times. Ordinal 0 is an
+     * unused local ({@code int i = 16}); ordinal 1 is the bound of {@code j < 16}.
+     */
+    @ModifyConstant(method = "explode", constant = @Constant(intValue = 16, ordinal = 1))
     private int multiforge$skipVanillaRays(int rays) {
         return multiforge$blocks == null ? rays : 0;
     }
