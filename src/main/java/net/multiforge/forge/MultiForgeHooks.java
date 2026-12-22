@@ -356,9 +356,7 @@ public final class MultiForgeHooks {
         engine.metrics().incParallelExplosions();
 
         final Set<BlockPos> affectedBlocks = Sets.newConcurrentHashSet();
-        final BooleanSupplier pump = (world instanceof ServerWorld)
-            ? () -> ((ServerWorld) world).func_72863_F().func_217234_d()
-            : null;
+        final BooleanSupplier pump = explosionPump(world);
         final long baseSeed = world.field_73012_v.nextLong();
 
         final int slices = engine.config().effectiveComputeThreads() >= 8 ? 8 : 4;
@@ -436,9 +434,7 @@ public final class MultiForgeHooks {
         }
         float[] exposures = new float[count];
         int slices = Math.min(4, count);
-        BooleanSupplier pump = (world instanceof ServerWorld)
-            ? () -> ((ServerWorld) world).func_72863_F().func_217234_d()
-            : null;
+        BooleanSupplier pump = explosionPump(world);
         engine.metrics().incParallelExposures();
         boolean complete = engine.executor().runParallelSlices(slices, s -> {
             for (int i = s; i < count; i += slices) {
@@ -453,6 +449,13 @@ public final class MultiForgeHooks {
         }, pump);
         // null makes the caller compute each exposure on the server thread.
         return complete ? exposures : null;
+    }
+
+    /** Explosion workers only read the world, so pending tasks wait unless a worker is stuck. */
+    private static BooleanSupplier explosionPump(World world) {
+        return world instanceof ServerWorld
+            ? AdaptiveTickExecutor.afterStall(() -> ((ServerWorld) world).func_72863_F().func_217234_d(), 20L)
+            : null;
     }
 
     private static void flushBufferedEntities(
