@@ -148,6 +148,17 @@ public final class MultiForgeConfig {
             entityDenylist = kv.get("entities.entityDenylist");
         }
         parsedDenylist = parseDenylist(entityDenylist);
+        sanitizeThresholds();
+    }
+
+    /** A merge threshold at or above the split threshold would split and merge forever. */
+    private void sanitizeThresholds() {
+        if (!(splitMsptThreshold > 0.0)) {
+            splitMsptThreshold = 32.0;
+        }
+        if (!(mergeMsptThreshold >= 0.0) || mergeMsptThreshold >= splitMsptThreshold) {
+            mergeMsptThreshold = splitMsptThreshold * 0.375;
+        }
     }
 
     public String toToml() {

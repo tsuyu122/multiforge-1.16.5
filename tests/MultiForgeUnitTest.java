@@ -51,6 +51,11 @@ public final class MultiForgeUnitTest {
             Files.write(tmp, handWritten);
             assertTrue(!MultiForgeConfig.loadOrCreate(tmp).enabled, "enabled=false not read");
             assertTrue(Arrays.equals(handWritten, Files.readAllBytes(tmp)), "existing config file was rewritten");
+            MultiForgeConfig bad = new MultiForgeConfig();
+            bad.applyToml("[regions]\nsplitMsptThreshold = 20\nmergeMsptThreshold = 40\n");
+            assertTrue(bad.mergeMsptThreshold < bad.splitMsptThreshold, "merge threshold must stay below split");
+            bad.applyToml("[regions]\nsplitMsptThreshold = NaN\n");
+            assertTrue(bad.splitMsptThreshold > 0.0, "NaN split threshold accepted");
             System.out.println("[PASS] testConfigTomlRoundTrip");
         } finally {
             Files.deleteIfExists(tmp);
