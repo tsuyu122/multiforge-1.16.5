@@ -21,8 +21,28 @@ public final class ExplosionParity {
     private ExplosionParity() {
     }
 
+    /**
+     * The GameTest server picks a random position for each run, so fixed far-away centres are
+     * checked too: a coordinate-dependent difference then fails every time.
+     */
+    public static BlockPos[] centres(BlockPos testCentre) {
+        return new BlockPos[] {
+            testCentre,
+            new BlockPos(8, 90, 8),
+            new BlockPos(-1_000_000, 90, -1_000_000),
+            new BlockPos(12_345_678, 90, -9_876_543),
+            new BlockPos(-14_999_992, 90, 14_999_992),
+            new BlockPos(29_000_000, 90, 29_000_000),
+        };
+    }
+
     /** Null on success, otherwise what went wrong. */
     public static String check(ServerLevel level, BlockPos centre, Supplier<Explosion> explosion) {
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                level.getChunk((centre.getX() >> 4) + dx, (centre.getZ() >> 4) + dz);
+            }
+        }
         for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-6, -6, -6), centre.offset(6, 6, 6))) {
             int pick = Math.floorMod(pos.getX() * 31 + pos.getY() * 17 + pos.getZ() * 13, MATERIALS.length);
             level.setBlock(pos, MATERIALS[pick].defaultBlockState(), 2);
@@ -35,13 +55,24 @@ public final class ExplosionParity {
             int total = 0;
             for (long seed = 1; seed <= 20; seed++) {
                 List<BlockPos> vanilla = run(level, explosion, seed, false);
+                long vanillaNext = level.random.nextLong();
                 long before = engine.metrics().getParallelExplosions();
                 List<BlockPos> parallel = run(level, explosion, seed, true);
+                // Same blocks is not enough: if vanilla's ray loop also ran, it drew random numbers too.
+                if (level.random.nextLong() != vanillaNext) {
+                    return "seed " + seed + ": the random stream differs, so the vanilla ray loop was not skipped";
+                }
                 if (engine.metrics().getParallelExplosions() != before + 1) {
                     return "seed " + seed + ": the parallel path did not run";
                 }
                 if (!vanilla.equals(parallel)) {
-                    return "seed " + seed + ": vanilla=" + vanilla.size() + " blocks, multiforge=" + parallel.size();
+                    List<BlockPos> missing = new ArrayList<>(vanilla);
+                    missing.removeAll(parallel);
+                    List<BlockPos> extra = new ArrayList<>(parallel);
+                    extra.removeAll(vanilla);
+                    boolean stable = vanilla.equals(run(level, explosion, seed, false));
+                    return "seed " + seed + " at " + centre + ": vanilla=" + vanilla.size() + " multiforge=" + parallel.size()
+                        + " missing=" + missing + " extra=" + extra + " vanillaRepeatable=" + stable;
                 }
                 total += vanilla.size();
             }
