@@ -45,7 +45,7 @@
     },
     {
       "name": "Minecraft Version",
-      "description": "Target Minecraft version (MultiForge v1.0.x is for 1.16.5).",
+      "description": "Target Minecraft version (this egg is for 1.16.5).",
       "env_variable": "MC_VERSION",
       "default_value": "1.16.5",
       "user_viewable": true,
@@ -65,9 +65,9 @@
     },
     {
       "name": "MultiForge Version",
-      "description": "MultiForge release version without leading 'v' (e.g. 1.0.0).",
+      "description": "MultiForge release version without leading 'v' (e.g. 1.8.1).",
       "env_variable": "MULTIFORGE_VERSION",
-      "default_value": "1.0.0",
+      "default_value": "1.8.1",
       "user_viewable": true,
       "user_editable": true,
       "rules": "required|string|max:20",
