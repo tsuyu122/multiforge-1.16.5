@@ -113,6 +113,7 @@ public final class MultiForgeEngine {
 
     public void reloadConfig() {
         this.config.reloadFrom(CONFIG_PATH);
+        this.executor.resizePools();
         LOGGER.info("[MultiForge] Reloaded config/multiforge.toml (enabled={}, regionParallelEntities={}, threshold={}, parallelExplosions={})",
             this.config.enabled, this.config.regionParallelEntities, this.config.entityParallelThreshold, this.config.parallelExplosions);
     }

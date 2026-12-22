@@ -25,6 +25,7 @@ public final class MultiForgeUnitTest {
         testRegionTreeSplitMerge();
         testExecutorPumpAndIsolation();
         testPoolsReachConfiguredSize();
+        testPoolsResize();
         testMetricsWindow();
         testPumpWaitsForAStall();
         testLoadSplit();
@@ -182,6 +183,22 @@ public final class MultiForgeUnitTest {
                 }
             }, null), "failed slice reported as success");
             System.out.println("[PASS] testPoolsReachConfiguredSize");
+        }
+    }
+
+    private static void testPoolsResize() {
+        MultiForgeConfig cfg = new MultiForgeConfig();
+        cfg.computeWorkerThreads = 4;
+        try (AdaptiveTickExecutor exec = new AdaptiveTickExecutor(cfg, new AdaptiveRegionTree(cfg), new TickMetrics())) {
+            java.util.concurrent.ThreadPoolExecutor pool = (java.util.concurrent.ThreadPoolExecutor) exec.computePool();
+            for (int threads : new int[] { 9, 2, 6 }) {
+                cfg.computeWorkerThreads = threads;
+                exec.resizePools();
+                assertTrue(pool.getCorePoolSize() == threads && pool.getMaximumPoolSize() == threads,
+                    "compute pool did not resize to " + threads);
+            }
+            assertTrue(exec.runParallelSlices(6, slice -> { }, null), "pool unusable after resizing");
+            System.out.println("[PASS] testPoolsResize");
         }
     }
 

@@ -52,6 +52,23 @@ public final class AdaptiveTickExecutor implements AutoCloseable {
         this.computePool = fixedPool(computeThreads, 30L, "MultiForge-Compute-");
     }
 
+    /** Applies thread counts changed in the config since the pools were created. */
+    public void resizePools() {
+        resize((ThreadPoolExecutor) this.regionPool, this.config.effectiveMaxRegions());
+        resize((ThreadPoolExecutor) this.computePool, this.config.effectiveComputeThreads());
+    }
+
+    private static void resize(ThreadPoolExecutor pool, int threads) {
+        // The core size may never exceed the maximum, not even between the two calls.
+        if (threads > pool.getMaximumPoolSize()) {
+            pool.setMaximumPoolSize(threads);
+            pool.setCorePoolSize(threads);
+        } else {
+            pool.setCorePoolSize(threads);
+            pool.setMaximumPoolSize(threads);
+        }
+    }
+
     /**
      * A ThreadPoolExecutor with an unbounded queue never grows past its core size, so the
      * core size has to be the real thread count; idle threads are still allowed to exit.
