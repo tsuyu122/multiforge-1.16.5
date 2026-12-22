@@ -1,6 +1,7 @@
 package net.multiforge.forge;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -181,7 +182,7 @@ public final class MultiForgeEngine {
                 if (in == null) {
                     throw new ClassNotFoundException(binName + " (not found at " + resPath + ")");
                 }
-                byte[] bytes = in.readAllBytes();
+                byte[] bytes = readFully(in);
                 ClassLoader parent = MultiForgeEngine.class.getClassLoader();
                 ClassLoader mrLoader = new ClassLoader(parent) {
                     Class<?> defineFromBytes(String name, byte[] b) {
@@ -197,6 +198,17 @@ public final class MultiForgeEngine {
                 }
             }
         }
+    }
+
+    /** InputStream.readAllBytes does not exist on Java 8. */
+    private static byte[] readFully(InputStream in) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int read;
+        while ((read = in.read(buffer)) != -1) {
+            out.write(buffer, 0, read);
+        }
+        return out.toByteArray();
     }
 
     private static Path resolveNativeLibrary() {
