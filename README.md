@@ -42,7 +42,7 @@ Also tested for 96s on Temurin Java 17 with 8 mods (`MultiForge`, `ModernFix 5.1
 ## What it does
 
 - **Spatial regions (`AdaptiveRegionTree`, `AdaptiveTickExecutor`):** gives each dimension its own dynamic regions (`4` up to `max(4, cores / 2)`), split by tick time or by where the entities are, with a 1-chunk moat so neighboring workers don't touch the same `ChunkHolder`. Parallelizes safe entity ticks (`TNTEntity` with `fuse > 2`, `ItemEntity`, `ExperienceOrbEntity`) once `entityParallelThreshold` (`64`) is reached.
-- **Parallel explosions (`ExplosionMixin`):** splits `16x16x16` explosion raymarching across worker threads, in Java, on every platform. The embedded C/OpenMP AVX2 library (`PanamaCpuBackend`, Linux x86_64 + Java 21) is currently used only by `/multiforge bench`, not by in-game explosions.
+- **Parallel explosions (`ExplosionMixin`):** splits `16x16x16` explosion raymarching across worker threads, in Java, on every platform, with the same blocks and random draws as vanilla. Near unloaded chunks vanilla runs instead. The embedded C/OpenMP AVX2 library (`PanamaCpuBackend`, Linux x86_64 + Java 21) is currently used only by `/multiforge bench`, not by in-game explosions.
 - **Chunk fast-path (`ServerChunkProviderMixin`):** runs at priority `500` (before ModernFix's `bailIfServerDead`) so workers read loaded chunks lock-free instead of blocking on `CompletableFuture.join()`.
 - **Background threads (`UtilMixin`):** removes vanilla's 7-thread cap on `Util.makeExecutor` via `@ModifyArg` on `MathHelper.clamp` (`require = 0`), avoiding the `@ModifyConstant` conflict with ModernFix.
 - **Watchdog safety:** pumps `ServerChunkProvider` tasks while workers run and trips a circuit breaker after `regionTimeoutMs` (`5000 ms` default).
