@@ -13,7 +13,7 @@ The install script pulls Forge `1.16.5-36.2.39` from `maven.minecraftforge.net` 
 
 ## Option 2: Existing Forge 1.16.5 server
 
-1. Upload `multiforge-1.16.5-1.0.0.jar` from [Releases](https://github.com/tsuyu122/multiforge-1.16.5/releases/latest) into `mods/`.
+1. Upload `multiforge-1.16.5-1.8.1.jar` from [Releases](https://github.com/tsuyu122/multiforge-1.16.5/releases) into `mods/`.
 2. Keep your existing startup command, or switch to Java 21 + Panama flags if running on Linux x86_64:
 
 ```text
