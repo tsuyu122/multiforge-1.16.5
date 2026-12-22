@@ -68,7 +68,7 @@ public final class MultiForgeEngine {
             "[MultiForge] v{} initialized | Java={} | Regions={} (max={}) | ComputeThreads={} | BgThreads={} | Backend={} | RegionEntities={} | ParallelExplosions={}",
             VERSION,
             System.getProperty("java.version"),
-            this.regionTree.getRegions().size(),
+            this.config.initialRegions,
             this.config.effectiveMaxRegions(),
             this.config.effectiveComputeThreads(),
             this.config.effectiveBackgroundThreads(),
@@ -268,8 +268,9 @@ public final class MultiForgeEngine {
         return this.metrics;
     }
 
-    public AdaptiveRegionTree regionTree() {
-        return this.regionTree;
+    /** Each dimension partitions its own entities, so hot spots do not interfere. */
+    public AdaptiveRegionTree newRegionTree() {
+        return new AdaptiveRegionTree(this.config);
     }
 
     public AdaptiveTickExecutor executor() {

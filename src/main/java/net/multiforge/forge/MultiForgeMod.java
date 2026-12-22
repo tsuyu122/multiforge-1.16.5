@@ -1,8 +1,10 @@
 package net.multiforge.forge;
 
+import net.minecraft.world.server.ServerWorld;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ExtensionPoint;
 import net.minecraftforge.fml.ModLoadingContext;
@@ -37,6 +39,13 @@ public final class MultiForgeMod {
     @SubscribeEvent
     public void onServerStopping(FMLServerStoppingEvent event) {
         MultiForgeEngine.shutdown();
+    }
+
+    @SubscribeEvent
+    public void onWorldUnload(WorldEvent.Unload event) {
+        if (event.getWorld() instanceof ServerWorld) {
+            MultiForgeHooks.forgetServerWorld((ServerWorld) event.getWorld());
+        }
     }
 
     @SubscribeEvent

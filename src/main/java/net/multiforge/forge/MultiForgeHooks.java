@@ -135,6 +135,21 @@ public final class MultiForgeHooks {
         }
     }
 
+    public static void forgetServerWorld(ServerWorld world) {
+        WORLD_BUFFERS.remove(world);
+    }
+
+    /** Region trees by dimension, for the admin command. */
+    public static Map<String, AdaptiveRegionTree> regionTrees() {
+        Map<String, AdaptiveRegionTree> trees = new java.util.TreeMap<>();
+        synchronized (WORLD_BUFFERS) {
+            for (Map.Entry<ServerWorld, EntityBuffer> e : WORLD_BUFFERS.entrySet()) {
+                trees.put(e.getKey().func_234923_W_().func_240901_a_().toString(), e.getValue().regionTree);
+            }
+        }
+        return trees;
+    }
+
     public static boolean tryBufferEntityTick(ServerWorld world, Entity entity) {
         if (BYPASS_BUFFER.get() || AdaptiveTickExecutor.isWorkerThread()) {
             return false;
@@ -143,7 +158,7 @@ public final class MultiForgeHooks {
         if (engine.isRegionParallelEligible(entity)) {
             EntityBuffer buf = WORLD_BUFFERS.get(world);
             if (buf == null) {
-                buf = new EntityBuffer();
+                buf = new EntityBuffer(MultiForgeEngine.get().newRegionTree());
                 WORLD_BUFFERS.put(world, buf);
             }
             buf.entities.add(entity);
@@ -172,7 +187,7 @@ public final class MultiForgeHooks {
 
         try {
             BooleanSupplier pump = () -> world.func_72863_F().func_217234_d();
-            flushBufferedEntities(world, buffered, tickConsumer, pump);
+            flushBufferedEntities(world, buf.regionTree, buffered, tickConsumer, pump);
 
             Int2ObjectMap<Entity> entitiesById = (Int2ObjectMap<Entity>) SW_ENTITIES_BY_ID.get(world);
             for (int i = 0; i < buffered.size(); i++) {
@@ -440,6 +455,7 @@ public final class MultiForgeHooks {
 
     private static void flushBufferedEntities(
         ServerWorld world,
+        AdaptiveRegionTree tree,
         List<Entity> buffered,
         Consumer<Entity> consumer,
         BooleanSupplier pump
@@ -456,7 +472,7 @@ public final class MultiForgeHooks {
                 Entity e = buffered.get(i);
                 int ecx = MathHelper.func_76128_c(e.func_226277_ct_()) >> 4;
                 int ecz = MathHelper.func_76128_c(e.func_226281_cx_()) >> 4;
-                AdaptiveRegionTree.Region reg = engine.regionTree().findRegion(ecx, ecz);
+                AdaptiveRegionTree.Region reg = tree.findRegion(ecx, ecz);
                 if (!reg.isInteriorChunk(ecx, ecz)) {
                     borderEntities.add(e);
                 } else {
@@ -466,7 +482,8 @@ public final class MultiForgeHooks {
             }
             if (buckets.size() > 1 && parallelCount >= threshold) {
                 engine.metrics().addParallelEntityTicks(parallelCount);
-                engine.executor().tickAllRegions(
+                engine.executor().tickRegions(
+                    tree.getRegions(),
                     region -> {
                         List<Entity> list = buckets.get(region.id);
                         if (list != null) {
@@ -488,7 +505,7 @@ public final class MultiForgeHooks {
                     },
                     pump
                 );
-                engine.regionTree().rebalanceAuto();
+                tree.rebalanceAuto();
                 if (!borderEntities.isEmpty()) {
                     engine.metrics().addSequentialEntityTicks(borderEntities.size());
                     for (int i = 0; i < borderEntities.size(); i++) {
@@ -513,6 +530,10 @@ public final class MultiForgeHooks {
 
     private static final class EntityBuffer {
         final List<Entity> entities = new ArrayList<>();
-        Consumer<Entity> consumer;
+        final AdaptiveRegionTree regionTree;
+
+        EntityBuffer(AdaptiveRegionTree regionTree) {
+            this.regionTree = regionTree;
+        }
     }
 }

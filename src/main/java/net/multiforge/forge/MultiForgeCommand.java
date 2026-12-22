@@ -3,6 +3,7 @@ package net.multiforge.forge;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.command.CommandSource;
 import net.minecraft.command.Commands;
 import net.minecraft.util.text.StringTextComponent;
@@ -38,15 +39,18 @@ public final class MultiForgeCommand {
         MultiForgeConfig cfg = engine.config();
         TickMetrics m = engine.metrics();
         TickMetrics.Snapshot s = m.snapshot();
-        List<AdaptiveRegionTree.Region> regions = engine.regionTree().getRegions();
+        int regionCount = 0;
+        for (AdaptiveRegionTree tree : MultiForgeHooks.regionTrees().values()) {
+            regionCount += tree.getRegions().size();
+        }
 
         source.func_197030_a(new StringTextComponent(String.format(
-            "[MultiForge v%s] Enabled=%s | Backend=%s | Java=%s | Regions=%d/%d | BgThreads=%d",
+            "[MultiForge v%s] Enabled=%s | Backend=%s | Java=%s | Regions=%d (max %d per dimension) | BgThreads=%d",
             MultiForgeEngine.VERSION,
             cfg.enabled,
             engine.computeBackend().name(),
             System.getProperty("java.version"),
-            regions.size(),
+            regionCount,
             cfg.effectiveMaxRegions(),
             cfg.effectiveBackgroundThreads()
         )), false);
@@ -69,10 +73,13 @@ public final class MultiForgeCommand {
     }
 
     private static int showRegions(CommandSource source) {
-        List<AdaptiveRegionTree.Region> regions = MultiForgeEngine.get().regionTree().getRegions();
-        source.func_197030_a(new StringTextComponent("[MultiForge] Spatial Regions (" + regions.size() + "):"), false);
-        for (AdaptiveRegionTree.Region r : regions) {
-            source.func_197030_a(new StringTextComponent("  - " + r.toString() + " | lastEntities=" + r.getLastActiveChunkCount()), false);
+        for (Map.Entry<String, AdaptiveRegionTree> tree : MultiForgeHooks.regionTrees().entrySet()) {
+            List<AdaptiveRegionTree.Region> regions = tree.getValue().getRegions();
+            source.func_197030_a(new StringTextComponent(
+                "[MultiForge] " + tree.getKey() + ": " + regions.size() + " regions"), false);
+            for (AdaptiveRegionTree.Region r : regions) {
+                source.func_197030_a(new StringTextComponent("  - " + r.toString() + " | lastEntities=" + r.getLastActiveChunkCount()), false);
+            }
         }
         return 1;
     }

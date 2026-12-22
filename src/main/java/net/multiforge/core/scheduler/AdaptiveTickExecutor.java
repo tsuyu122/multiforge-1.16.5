@@ -93,7 +93,16 @@ public final class AdaptiveTickExecutor implements AutoCloseable {
         ToLongFunction<AdaptiveRegionTree.Region> activeChunkEstimator,
         BooleanSupplier mainThreadTaskPump
     ) {
-        List<AdaptiveRegionTree.Region> regions = this.regionTree.getRegions();
+        return tickRegions(this.regionTree.getRegions(), regionTickTask, activeChunkEstimator, mainThreadTaskPump);
+    }
+
+    /** Same as {@link #tickAllRegions} for the leaves of another tree. */
+    public double tickRegions(
+        List<AdaptiveRegionTree.Region> regions,
+        Consumer<AdaptiveRegionTree.Region> regionTickTask,
+        ToLongFunction<AdaptiveRegionTree.Region> activeChunkEstimator,
+        BooleanSupplier mainThreadTaskPump
+    ) {
         int count = regions.size();
         CountDownLatch latch = new CountDownLatch(count);
         AtomicBoolean abandoned = new AtomicBoolean(false);
