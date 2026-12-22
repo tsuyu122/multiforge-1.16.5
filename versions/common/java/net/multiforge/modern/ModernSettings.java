@@ -17,6 +17,8 @@ public final class ModernSettings {
 
     public volatile boolean enabled = true;
     public float minExplosionRadius = 2.0f;
+    public boolean parallelExposure = true;
+    public int minExposureEntities = 16;
     public int computeThreads = 0;
     public long timeoutMs = 5000L;
 
@@ -39,6 +41,9 @@ public final class ModernSettings {
                         + "enabled=true\n"
                         + "# Smaller explosions stay on the server thread\n"
                         + "minExplosionRadius=2.0\n"
+                        + "# Compute how exposed each entity is to the blast on workers\n"
+                        + "parallelExposure=true\n"
+                        + "minExposureEntities=16\n"
                         + "# 0 = one per processor\n"
                         + "computeThreads=0\n"
                         + "# Give up on workers after this long and let vanilla handle the explosion\n"
@@ -54,6 +59,8 @@ public final class ModernSettings {
     void apply(Properties p) {
         enabled = Boolean.parseBoolean(p.getProperty("enabled", String.valueOf(enabled)).trim());
         try {
+            parallelExposure = Boolean.parseBoolean(p.getProperty("parallelExposure", String.valueOf(parallelExposure)).trim());
+            minExposureEntities = Math.max(2, Integer.parseInt(p.getProperty("minExposureEntities", String.valueOf(minExposureEntities)).trim()));
             minExplosionRadius = Float.parseFloat(p.getProperty("minExplosionRadius", String.valueOf(minExplosionRadius)).trim());
             computeThreads = Math.max(0, Integer.parseInt(p.getProperty("computeThreads", String.valueOf(computeThreads)).trim()));
             timeoutMs = Math.max(1000L, Long.parseLong(p.getProperty("timeoutMs", String.valueOf(timeoutMs)).trim()));
