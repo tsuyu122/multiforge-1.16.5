@@ -29,8 +29,17 @@ public final class AuditLaunchProvider extends FMLServerLaunchProvider {
             ClassLoader cl = loader.getInstance();
             try {
                 for (String name : CLASSES) {
-                    Class.forName(name, false, cl);
-                    System.out.println("AUDIT loaded " + name);
+                    int handlers = 0;
+                    for (java.lang.reflect.Method m : Class.forName(name, false, cl).getDeclaredMethods()) {
+                        if (m.getName().contains("multiforge$")) {
+                            handlers++;
+                        }
+                    }
+                    // A mixin config that was silently skipped leaves the class loadable but untouched.
+                    if (handlers == 0) {
+                        throw new AssertionError("no MultiForge handler in " + name);
+                    }
+                    System.out.println("AUDIT " + name + " handlers=" + handlers);
                 }
                 // The static initializer resolves every SRG field and method used by reflection.
                 Class.forName("net.multiforge.forge.MultiForgeHooks", true, cl);
