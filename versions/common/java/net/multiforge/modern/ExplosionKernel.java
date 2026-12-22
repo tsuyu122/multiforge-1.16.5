@@ -38,8 +38,22 @@ public final class ExplosionKernel {
             || !(radius >= settings.minExplosionRadius) || radius > MAX_RADIUS) {
             return null;
         }
-        ServerLevel server = (ServerLevel) level;
         long start = System.nanoTime();
+        int slices = Math.max(1, Math.min(engine.threads(), 8));
+        Set<BlockPos> affected = raymarch(explosion, (ServerLevel) level, calculator, x, y, z, radius, slices);
+        if (affected != null) {
+            engine.metrics().incParallelExplosions();
+            engine.metrics().addExplosionNanos(System.nanoTime() - start);
+        }
+        return affected;
+    }
+
+    /** The raymarch alone, on up to {@code slices} workers; one slice stays on the server thread. */
+    static Set<BlockPos> raymarch(
+        Explosion explosion, ServerLevel server, ExplosionDamageCalculator calculator,
+        double x, double y, double z, float radius, int slices
+    ) {
+        ModernEngine engine = ModernEngine.get();
         // Longest possible ray: strongest random roll, losing only the per-step decay.
         double reach = radius * 1.3f / 0.22500001f * 0.3 + 1.0;
         ChunkSnapshot snapshot = ChunkSnapshot.capture(server, x, z, reach);
@@ -51,10 +65,9 @@ public final class ExplosionKernel {
         int rays = directions.size();
         float[] power = new float[rays];
         for (int i = 0; i < rays; i++) {
-            power[i] = radius * (0.7f + level.random.nextFloat() * 0.6f);
+            power[i] = radius * (0.7f + server.random.nextFloat() * 0.6f);
         }
 
-        int slices = Math.max(1, Math.min(engine.threads(), 8));
         List<List<BlockPos>> hits = new ArrayList<>(slices);
         for (int s = 0; s < slices; s++) {
             hits.add(new ArrayList<>());
@@ -75,8 +88,6 @@ public final class ExplosionKernel {
         for (List<BlockPos> part : hits) {
             affected.addAll(part);
         }
-        engine.metrics().incParallelExplosions();
-        engine.metrics().addExplosionNanos(System.nanoTime() - start);
         return affected;
     }
 
