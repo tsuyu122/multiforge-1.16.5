@@ -209,7 +209,8 @@ public final class AdaptiveTickExecutor implements AutoCloseable {
             opName, remaining, config.regionTimeoutMs);
     }
 
-    private void handleWorkerException(String context, Throwable t) {
+    /** Counts a worker failure and logs it at most once every five seconds. */
+    public void handleWorkerException(String context, Throwable t) {
         if (metrics != null) {
             metrics.incWorkerErrors();
         }

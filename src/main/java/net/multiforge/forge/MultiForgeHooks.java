@@ -473,7 +473,11 @@ public final class MultiForgeHooks {
                             for (int i = 0; i < list.size() && !AdaptiveTickExecutor.isCancelled(); i++) {
                                 Entity e = list.get(i);
                                 if (!e.field_70128_L) {
-                                    world.func_217390_a(consumer, e);
+                                    try {
+                                        world.func_217390_a(consumer, e);
+                                    } catch (Throwable t) {
+                                        engine.executor().handleWorkerException("Entity tick of " + e, t);
+                                    }
                                 }
                             }
                         }
