@@ -1,6 +1,6 @@
 #!/bin/bash
-# Boots Forge far enough to load mods and apply every MultiForge mixin.
-# It never accepts the Minecraft EULA: the server stops right after mod loading.
+# Applies every MultiForge mixin through Forge's real class loader, using a test-only
+# launch target. Minecraft itself is never started, so no EULA has to be accepted.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -15,9 +15,9 @@ mkdir -p "$WORK/classes" "$WORK/server/mods"
 
 CP="$(find "$FORGE_HOME/libraries" -name '*.jar' | tr '\n' ':')"
 javac --release 8 -proc:none -nowarn -cp "$CP" -d "$WORK/classes" \
-  "$ROOT_DIR/tests/mixin-audit/java/multiforgeaudit/MixinAuditMod.java"
+  "$ROOT_DIR/tests/mixin-audit/java/multiforgeaudit/AuditLaunchProvider.java"
 cp -r "$ROOT_DIR/tests/mixin-audit/resources/." "$WORK/classes/"
-jar cf "$WORK/server/mods/zz-mixin-audit.jar" -C "$WORK/classes" .
+jar cf "$WORK/audit-target.jar" -C "$WORK/classes" .
 cp "$MOD_JAR" "$WORK/server/mods/"
 
 ln -s "$FORGE_HOME/libraries" "$WORK/server/libraries"
@@ -33,10 +33,13 @@ if ! "$SERVER_JAVA" -version 2>&1 | grep -q 'version "1\.8'; then
 fi
 
 LOG="$WORK/server.log"
-( cd "$WORK/server" && timeout 300 "$SERVER_JAVA" -Xmx2G "${OPENS[@]}" -jar forge-1.16.5-36.2.39.jar nogui ) > "$LOG" 2>&1 || true
+( cd "$WORK/server" && timeout 300 "$SERVER_JAVA" -Xmx2G "${OPENS[@]}" -cp "$WORK/audit-target.jar:forge-1.16.5-36.2.39.jar" \
+    cpw.mods.modlauncher.Launcher --launchTarget mfaudit --gameDir . \
+    --fml.forgeVersion 36.2.39 --fml.mcVersion 1.16.5 --fml.mcpVersion 20210115.111550 \
+    --fml.forgeGroup net.minecraftforge ) > "$LOG" 2>&1 || true
 
 if grep -q "MIXIN_AUDIT_PASSED" "$LOG" && ! grep -qE "MixinApplyError|InvalidInjectionException|Mixin apply .*failed" "$LOG"; then
-  grep -E "MultiForge|MIXIN_AUDIT" "$LOG" | head -20
+  grep -E "AUDIT|MultiForge" "$LOG" | head -20
   echo "MIXIN_AUDIT_OK"
 else
   tail -60 "$LOG"

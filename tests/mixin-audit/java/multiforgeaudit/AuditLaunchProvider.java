@@ -1,0 +1,45 @@
+package multiforgeaudit;
+
+import cpw.mods.modlauncher.api.ITransformingClassLoader;
+import java.util.concurrent.Callable;
+import net.minecraftforge.fml.loading.FMLServerLaunchProvider;
+
+/**
+ * Test-only ModLauncher target. It loads the classes MultiForge transforms through the real
+ * transforming class loader, but never calls Minecraft's main method: no EULA, no world.
+ */
+public final class AuditLaunchProvider extends FMLServerLaunchProvider {
+
+    private static final String[] CLASSES = {
+        "net.minecraft.world.World",
+        "net.minecraft.world.Explosion",
+        "net.minecraft.world.server.ServerWorld",
+        "net.minecraft.world.server.ServerChunkProvider",
+        "net.minecraft.util.Util",
+    };
+
+    @Override
+    public String name() {
+        return "mfaudit";
+    }
+
+    @Override
+    public Callable<Void> launchService(String[] arguments, ITransformingClassLoader loader) {
+        return () -> {
+            ClassLoader cl = loader.getInstance();
+            try {
+                for (String name : CLASSES) {
+                    Class.forName(name, false, cl);
+                    System.out.println("AUDIT loaded " + name);
+                }
+                // The static initializer resolves every SRG field and method used by reflection.
+                Class.forName("net.multiforge.forge.MultiForgeHooks", true, cl);
+                System.out.println("MIXIN_AUDIT_PASSED");
+            } catch (Throwable t) {
+                System.out.println("MIXIN_AUDIT_FAILED: " + t);
+                t.printStackTrace(System.out);
+            }
+            return null;
+        };
+    }
+}
