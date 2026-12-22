@@ -105,7 +105,10 @@ nativeBackendEnabled = true
 Commands:
 - `/multiforge status` — backend, TPS, MSPT (`1s/5s/60s`, P95, P99), counters
 - `/multiforge regions` — spatial region bounds, tick time, entity counts
-- `/multiforge reload` — reload `config/multiforge.toml`
+- `/multiforge reload` — reload `config/multiforge.toml` (thread counts need a restart)
+- `/multiforge config` — settings currently in effect
+- `/multiforge enable` / `disable` — turn parallel work on or off until restart
+- `/multiforge reset` — clear metrics before measuring
 - `/multiforge bench 256` — 1-thread vs parallel explosion raymarch parity check
 
 ## Notes
