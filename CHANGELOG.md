@@ -4,6 +4,11 @@ All notable changes to MultiForge 1.16.5 are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - 2026-12-22
+
+### Fixed
+- 1.18.2 and 1.20.1 ran vanilla's explosion raymarch in addition to the parallel one, making explosions slower than without the mod. Blocks destroyed were correct.
+
 ## [1.5.0] - 2026-12-22
 
 ### Added
