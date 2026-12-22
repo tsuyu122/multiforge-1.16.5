@@ -171,6 +171,12 @@ public final class MultiForgeUnitTest {
                 }
             }, null);
             assertTrue(met.get() == 12, "Compute pool ran fewer than 12 threads at once (" + met.get() + " slices met)");
+            assertTrue(exec.runParallelSlices(4, slice -> { }, null), "successful slices reported as failed");
+            assertTrue(!exec.runParallelSlices(4, slice -> {
+                if (slice == 2) {
+                    throw new IllegalStateException("Simulated slice failure");
+                }
+            }, null), "failed slice reported as success");
             System.out.println("[PASS] testPoolsReachConfiguredSize");
         }
     }

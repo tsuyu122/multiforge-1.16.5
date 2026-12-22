@@ -242,6 +242,8 @@ public final class MultiForgeHooks {
 
     @SuppressWarnings("unchecked")
     public static boolean handleParallelExplosion(Explosion self) {
+        // Once blocks or entities have been touched, rerunning vanilla would apply them twice.
+        boolean applied = false;
         try {
             World world = (World) EXP_WORLD.get(self);
             float radius = EXP_RADIUS.getFloat(self);
@@ -261,6 +263,10 @@ public final class MultiForgeHooks {
             Set<BlockPos> affectedBlocks = collectParallelExplosionBlocks(
                 self, world, context, originX, originY, originZ, radius
             );
+            if (affectedBlocks == null) {
+                return false;
+            }
+            applied = true;
             affectedList.addAll(affectedBlocks);
 
             float diameter = radius * 2.0f;
@@ -314,8 +320,9 @@ public final class MultiForgeHooks {
             return true;
         } catch (Throwable t) {
             MultiForgeEngine.get().metrics().incWorkerErrors();
-            LOGGER.error("[MultiForge] Parallel explosion fallback to vanilla:", t);
-            return false;
+            LOGGER.error("[MultiForge] Parallel explosion failed ({}):",
+                applied ? "partially applied, not rerunning" : "falling back to vanilla", t);
+            return applied;
         }
     }
 
@@ -339,7 +346,7 @@ public final class MultiForgeHooks {
 
         final int slices = engine.config().effectiveComputeThreads() >= 8 ? 8 : 4;
         final int step = 16 / slices;
-        engine.executor().runParallelSlices(slices, slice -> {
+        boolean complete = engine.executor().runParallelSlices(slices, slice -> {
             int jStart = slice * step;
             int jEnd = jStart + step;
             SplittableRandom rng = new SplittableRandom(baseSeed ^ ((long) slice * 0x9E3779B97F4A7C15L));
@@ -401,7 +408,7 @@ public final class MultiForgeHooks {
             }
         }, pump);
 
-        return affectedBlocks;
+        return complete ? affectedBlocks : null;
     }
 
     private static float[] computeParallelExposures(World world, List<Entity> list, Vector3d origin, float diameter) {
@@ -416,7 +423,7 @@ public final class MultiForgeHooks {
             ? () -> ((ServerWorld) world).func_72863_F().func_217234_d()
             : null;
         engine.metrics().incParallelExposures();
-        engine.executor().runParallelSlices(slices, s -> {
+        boolean complete = engine.executor().runParallelSlices(slices, s -> {
             for (int i = s; i < count; i += slices) {
                 Entity ent = list.get(i);
                 if (!ent.func_180427_aV()) {
@@ -427,7 +434,8 @@ public final class MultiForgeHooks {
                 }
             }
         }, pump);
-        return exposures;
+        // null makes the caller compute each exposure on the server thread.
+        return complete ? exposures : null;
     }
 
     private static void flushBufferedEntities(

@@ -120,52 +120,63 @@ public final class AdaptiveTickExecutor implements AutoCloseable {
         return maxMs[0];
     }
 
-    public void runParallelSlices(int sliceCount, IntConsumer sliceTask, BooleanSupplier mainThreadTaskPump) {
+    /**
+     * Runs the slices on the compute pool.
+     *
+     * @return true only if every slice finished normally; on false the output is incomplete
+     */
+    public boolean runParallelSlices(int sliceCount, IntConsumer sliceTask, BooleanSupplier mainThreadTaskPump) {
         if (sliceCount <= 1) {
             for (int i = 0; i < sliceCount; i++) {
                 sliceTask.accept(i);
             }
-            return;
+            return true;
         }
         CountDownLatch latch = new CountDownLatch(sliceCount);
+        AtomicBoolean failed = new AtomicBoolean(false);
         for (int i = 0; i < sliceCount; i++) {
             final int slice = i;
             this.computePool.execute(() -> {
                 try {
                     sliceTask.accept(slice);
                 } catch (Throwable t) {
+                    failed.set(true);
                     handleWorkerException("Compute slice " + slice, t);
                 } finally {
                     latch.countDown();
                 }
             });
         }
-        awaitWithPump(latch, mainThreadTaskPump, "runParallelSlices");
+        boolean finished = awaitWithPump(latch, mainThreadTaskPump, "runParallelSlices");
+        return finished && !failed.get();
     }
 
-    private void awaitWithPump(CountDownLatch latch, BooleanSupplier mainThreadTaskPump, String opName) {
+    private boolean awaitWithPump(CountDownLatch latch, BooleanSupplier mainThreadTaskPump, String opName) {
         long timeoutNs = TimeUnit.MILLISECONDS.toNanos(Math.max(1000L, config.regionTimeoutMs));
         long deadline = System.nanoTime() + timeoutNs;
         try {
             if (mainThreadTaskPump == null) {
                 if (!latch.await(timeoutNs, TimeUnit.NANOSECONDS)) {
                     onTimeout(opName, latch.getCount());
+                    return false;
                 }
-                return;
+                return true;
             }
             while (latch.getCount() > 0L) {
                 if (System.nanoTime() >= deadline) {
                     onTimeout(opName, latch.getCount());
-                    return;
+                    return false;
                 }
                 if (!mainThreadTaskPump.getAsBoolean()) {
                     if (latch.await(250L, TimeUnit.MICROSECONDS)) {
-                        return;
+                        return true;
                     }
                 }
             }
+            return true;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            return false;
         }
     }
 
