@@ -4,6 +4,13 @@ All notable changes to MultiForge 1.16.5 are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-22
+
+### Added
+- Java 8 support, the usual runtime for 1.16.5 servers. Earlier builds failed to start on it.
+- Mixin audit test that applies every mixin through Forge's class loader without accepting the EULA.
+- CI runs the tests on Java 8 and Java 21.
+
 ## [1.0.1] - 2026-12-22
 
 ### Fixed
