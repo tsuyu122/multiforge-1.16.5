@@ -5,7 +5,7 @@ issueTrackerURL="https://github.com/tsuyu122/multiforge-1.16.5/issues"
 
 [[mods]]
 modId="multiforge"
-version="1.8.1"
+version="1.9.0"
 displayName="MultiForge"
 displayURL="https://github.com/tsuyu122/multiforge-1.16.5"
 authors="tsuyu122"

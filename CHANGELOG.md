@@ -4,6 +4,19 @@ All notable changes to MultiForge are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.0] - 2026-12-22
+
+﻿### Fixed
+- 1.16.5 explosions now destroy the same blocks as vanilla. They used a separate random generator, so craters and the world's random sequence differed.
+- 1.16.5 explosions near unloaded chunks no longer treat them as empty; vanilla handles those.
+- 1.16.5 entity distance in explosions now rounds like vanilla.
+
+### Changed
+- The 1.16.5 mixin replaces only the block raymarch and the exposure lookups. Damage and knockback run as vanilla code, so other mods that hook them keep working.
+
+### Testing
+- The mixin audit now compares blocks, random draws and entity exposure with vanilla on an in-memory world. 1.16.5 has still not been tested on a live server.
+
 ## [1.8.1] - 2026-12-22
 
 ### Fixed
