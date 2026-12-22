@@ -4,7 +4,8 @@
 
 | Version | Supported |
 | --- | --- |
-| `1.0.x` | Yes |
+| Latest release | Yes |
+| Older releases | No |
 
 ## Reporting a Vulnerability
 
@@ -12,6 +13,6 @@ If you discover a security issue (for example, RCE via commands/config, unsafe d
 
 Instead, report it privately via GitHub Security Advisories on this repository or contact the maintainer directly through GitHub (`@tsuyu122`). Include:
 
-- MultiForge version and Forge version
+- MultiForge version, Minecraft version and Forge or NeoForge version
 - Java runtime version and OS/architecture
 - Minimal reproduction steps or crash report / thread dump (with secrets and IPs redacted)
