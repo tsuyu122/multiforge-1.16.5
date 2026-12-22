@@ -61,6 +61,98 @@ public final class AdaptiveRegionTree {
         return changed;
     }
 
+    /**
+     * Splits {@code region} between clusters of its entities. Timing-based splitting only runs
+     * after a parallel pass, so without this a single crowded region would never parallelize.
+     *
+     * @param cx chunk x of each entity in the region
+     * @param cz chunk z of each entity in the region
+     * @param minPerSide entities each half must hold away from the new border
+     * @return true if the region was split
+     */
+    public synchronized boolean splitByLoad(Region region, int[] cx, int[] cz, int minPerSide) {
+        if (cx.length == 0 || leafCount >= config.effectiveMaxRegions()) {
+            return false;
+        }
+        Node node = root;
+        while (!node.isLeaf()) {
+            int coord = node.splitX ? region.minCx : region.minCz;
+            node = coord <= node.splitCoord ? node.left : node.right;
+        }
+        if (node.leaf != region) {
+            return false;
+        }
+        int[] sortedX = cx.clone();
+        int[] sortedZ = cz.clone();
+        java.util.Arrays.sort(sortedX);
+        java.util.Arrays.sort(sortedZ);
+        boolean xFirst = sortedX[sortedX.length - 1] - sortedX[0] >= sortedZ[sortedZ.length - 1] - sortedZ[0];
+        for (int attempt = 0; attempt < 2; attempt++) {
+            boolean splitX = (attempt == 0) == xFirst;
+            int[] sorted = splitX ? sortedX : sortedZ;
+            int low = (splitX ? region.minCx : region.minCz) + config.minRegionChunkSpan - 1;
+            int high = (splitX ? region.maxCx : region.maxCz) - config.minRegionChunkSpan;
+            if (low > high) {
+                continue;
+            }
+            // Try a border just past and just before every occupied chunk; keep the most even one.
+            int best = 0;
+            int bestSplit = 0;
+            for (int i = 0; i < sorted.length; i++) {
+                if (i > 0 && sorted[i] == sorted[i - 1]) {
+                    continue;
+                }
+                for (int candidate : new int[] { sorted[i] + 1, sorted[i] - 2 }) {
+                    int split = Math.max(low, Math.min(high, candidate));
+                    int below = countBelow(sorted, split);
+                    int above = sorted.length - countBelow(sorted, split + 2);
+                    int smaller = Math.min(below, above);
+                    if (smaller > best) {
+                        best = smaller;
+                        bestSplit = split;
+                    }
+                }
+            }
+            if (best >= Math.max(1, minPerSide)) {
+                applySplit(node, splitX, bestSplit);
+                refreshLeaves();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Number of values in {@code sorted} strictly lower than {@code limit}. */
+    private static int countBelow(int[] sorted, int limit) {
+        int lo = 0;
+        int hi = sorted.length;
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            if (sorted[mid] < limit) {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        return lo;
+    }
+
+    private void applySplit(Node node, boolean splitX, int splitCoord) {
+        Region r = node.leaf;
+        Region low = splitX
+            ? new Region(nextId.getAndIncrement(), r.minCx, splitCoord, r.minCz, r.maxCz)
+            : new Region(nextId.getAndIncrement(), r.minCx, r.maxCx, r.minCz, splitCoord);
+        Region high = splitX
+            ? new Region(nextId.getAndIncrement(), splitCoord + 1, r.maxCx, r.minCz, r.maxCz)
+            : new Region(nextId.getAndIncrement(), r.minCx, r.maxCx, splitCoord + 1, r.maxCz);
+        node.splitX = splitX;
+        node.splitCoord = splitCoord;
+        node.left = new Node(low);
+        node.right = new Node(high);
+        node.leaf = null;
+        leafCount++;
+    }
+
     private boolean evaluateAuto(Node node) {
         if (node.isLeaf()) {
             Region r = node.leaf;
@@ -96,7 +188,8 @@ public final class AdaptiveRegionTree {
             if (leafCount > config.initialRegions
                 && a.coldTicks >= config.hysteresisTicks
                 && b.coldTicks >= config.hysteresisTicks
-                && (a.ewmaMspt + b.ewmaMspt) < config.splitMsptThreshold * 0.75) {
+                && (a.ewmaMspt + b.ewmaMspt) < config.splitMsptThreshold * 0.75
+                && a.lastActiveChunkCount + b.lastActiveChunkCount < config.entityParallelThreshold) {
                 node.leaf = new Region(
                     nextId.getAndIncrement(),
                     Math.min(a.minCx, b.minCx),
@@ -111,6 +204,14 @@ public final class AdaptiveRegionTree {
             }
         }
         return changed;
+    }
+
+    /** Records an idle pass so that splits which are no longer needed can merge back. */
+    public synchronized void idle() {
+        for (Region r : cachedLeaves) {
+            r.recordTickSample(0.0, 0L);
+        }
+        rebalanceAuto();
     }
 
     private boolean evaluateNode(Node node, int pivotCx, int pivotCz, int targetRegionId) {
@@ -133,29 +234,9 @@ public final class AdaptiveRegionTree {
             return false;
         }
         boolean splitX = canSplitX && (!canSplitZ || r.spanX() >= r.spanZ());
-        if (splitX) {
-            int low = r.minCx + minSpan - 1;
-            int high = r.maxCx - minSpan;
-            int splitCoord = Math.max(low, Math.min(high, pivotCx));
-            Region leftR = new Region(nextId.getAndIncrement(), r.minCx, splitCoord, r.minCz, r.maxCz);
-            Region rightR = new Region(nextId.getAndIncrement(), splitCoord + 1, r.maxCx, r.minCz, r.maxCz);
-            node.splitX = true;
-            node.splitCoord = splitCoord;
-            node.left = new Node(leftR);
-            node.right = new Node(rightR);
-        } else {
-            int low = r.minCz + minSpan - 1;
-            int high = r.maxCz - minSpan;
-            int splitCoord = Math.max(low, Math.min(high, pivotCz));
-            Region leftR = new Region(nextId.getAndIncrement(), r.minCx, r.maxCx, r.minCz, splitCoord);
-            Region rightR = new Region(nextId.getAndIncrement(), r.minCx, r.maxCx, splitCoord + 1, r.maxCz);
-            node.splitX = false;
-            node.splitCoord = splitCoord;
-            node.left = new Node(leftR);
-            node.right = new Node(rightR);
-        }
-        node.leaf = null;
-        leafCount++;
+        int low = (splitX ? r.minCx : r.minCz) + minSpan - 1;
+        int high = (splitX ? r.maxCx : r.maxCz) - minSpan;
+        applySplit(node, splitX, Math.max(low, Math.min(high, splitX ? pivotCx : pivotCz)));
         return true;
     }
 

@@ -26,6 +26,7 @@ public final class MultiForgeUnitTest {
         testExecutorPumpAndIsolation();
         testPoolsReachConfiguredSize();
         testMetricsWindow();
+        testLoadSplit();
         testRegionLimitHolds();
         testAbandonedWorkIsCancelled();
         testComputeBackends();
@@ -216,6 +217,28 @@ public final class MultiForgeUnitTest {
             assertTrue(tree.getRegions().size() <= 5, "maxRegions exceeded: " + tree.getRegions().size());
         }
         System.out.println("[PASS] testRegionLimitHolds");
+    }
+
+    private static void testLoadSplit() {
+        MultiForgeConfig cfg = new MultiForgeConfig();
+        cfg.maxRegions = 8;
+        AdaptiveRegionTree tree = new AdaptiveRegionTree(cfg);
+        int[] cx = new int[100];
+        int[] cz = new int[100];
+        for (int i = 0; i < 100; i++) {
+            cx[i] = i < 50 ? 10 : 40;
+            cz[i] = 10;
+        }
+        assertTrue(tree.splitByLoad(tree.findRegion(10, 10), cx, cz, 32), "two clusters in one region were not split");
+        AdaptiveRegionTree.Region left = tree.findRegion(10, 10);
+        AdaptiveRegionTree.Region right = tree.findRegion(40, 10);
+        assertTrue(left != right, "clusters ended up in the same region");
+        assertTrue(left.isInteriorChunk(10, 10) && right.isInteriorChunk(40, 10), "clusters landed on the border");
+
+        Arrays.fill(cx, 100);
+        Arrays.fill(cz, 100);
+        assertTrue(!tree.splitByLoad(tree.findRegion(100, 100), cx, cz, 32), "a single-chunk stack cannot be split");
+        System.out.println("[PASS] testLoadSplit");
     }
 
     private static void testMetricsWindow() {

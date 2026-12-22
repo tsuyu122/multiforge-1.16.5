@@ -517,6 +517,12 @@ public final class MultiForgeHooks {
                 }
                 return;
             }
+            if (buckets.size() == 1 && parallelCount >= threshold) {
+                // Takes effect next tick; this one still runs sequentially.
+                splitCrowdedRegion(tree, buckets.values().iterator().next(), threshold / 2);
+            }
+        } else {
+            tree.idle();
         }
 
         engine.metrics().addSequentialEntityTicks(count);
@@ -526,6 +532,17 @@ public final class MultiForgeHooks {
                 world.func_217390_a(consumer, e);
             }
         }
+    }
+
+    private static void splitCrowdedRegion(AdaptiveRegionTree tree, List<Entity> crowd, int minPerSide) {
+        int[] cx = new int[crowd.size()];
+        int[] cz = new int[crowd.size()];
+        for (int i = 0; i < cx.length; i++) {
+            Entity e = crowd.get(i);
+            cx[i] = MathHelper.func_76128_c(e.func_226277_ct_()) >> 4;
+            cz[i] = MathHelper.func_76128_c(e.func_226281_cx_()) >> 4;
+        }
+        tree.splitByLoad(tree.findRegion(cx[0], cz[0]), cx, cz, minPerSide);
     }
 
     private static final class EntityBuffer {
