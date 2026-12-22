@@ -249,6 +249,9 @@ public final class MultiForgeUnitTest {
         TickMetrics.Snapshot s = m.snapshot();
         assertTrue(Math.abs(s.avg5sMs - 10.0) < 0.01, "avg5sMs should be 10.0");
         assertTrue(Math.abs(s.tps - 20.0) < 0.01, "TPS should be 20.0");
+        m.incWorkerErrors();
+        m.reset();
+        assertTrue(m.getWorkerErrors() == 0L && m.snapshot().totalTicks == 0L, "reset left data behind");
         System.out.println("[PASS] testMetricsWindow");
     }
 

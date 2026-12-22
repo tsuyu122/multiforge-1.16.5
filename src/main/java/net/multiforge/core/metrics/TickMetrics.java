@@ -32,6 +32,18 @@ public final class TickMetrics {
         totalTicks.incrementAndGet();
     }
 
+    /** Clears counters and the tick window, e.g. before an A/B comparison. */
+    public synchronized void reset() {
+        cursor = 0;
+        filled = 0;
+        for (AtomicLong counter : new AtomicLong[] {
+            totalTicks, parallelEntityTicks, sequentialEntityTicks, parallelExplosions,
+            parallelExposures, chunkFastPathHits, workerErrors, timeoutTrips
+        }) {
+            counter.set(0L);
+        }
+    }
+
     public synchronized Snapshot snapshot() {
         if (filled == 0) {
             return new Snapshot(0.0, 0.0, 0.0, 0.0, 0.0, 20.0, 0L);
