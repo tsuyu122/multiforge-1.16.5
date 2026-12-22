@@ -26,6 +26,7 @@ public final class MultiForgeUnitTest {
         testExecutorPumpAndIsolation();
         testPoolsReachConfiguredSize();
         testMetricsWindow();
+        testAbandonedWorkIsCancelled();
         testComputeBackends();
         System.out.println("ALL_UNIT_TESTS_PASSED");
     }
@@ -178,6 +179,26 @@ public final class MultiForgeUnitTest {
                 }
             }, null), "failed slice reported as success");
             System.out.println("[PASS] testPoolsReachConfiguredSize");
+        }
+    }
+
+    private static void testAbandonedWorkIsCancelled() throws Exception {
+        MultiForgeConfig cfg = new MultiForgeConfig();
+        cfg.regionTimeoutMs = 1000L;
+        try (AdaptiveTickExecutor exec = new AdaptiveTickExecutor(cfg, new AdaptiveRegionTree(cfg), new TickMetrics())) {
+            java.util.concurrent.CountDownLatch sawCancel = new java.util.concurrent.CountDownLatch(2);
+            exec.runParallelSlices(2, slice -> {
+                long end = System.nanoTime() + 3_000_000_000L;
+                while (System.nanoTime() < end) {
+                    if (AdaptiveTickExecutor.isCancelled()) {
+                        sawCancel.countDown();
+                        return;
+                    }
+                    Thread.yield();
+                }
+            }, null);
+            assertTrue(sawCancel.await(1L, java.util.concurrent.TimeUnit.SECONDS), "abandoned slices were not cancelled");
+            System.out.println("[PASS] testAbandonedWorkIsCancelled");
         }
     }
 

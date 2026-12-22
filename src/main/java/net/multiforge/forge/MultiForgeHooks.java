@@ -355,7 +355,7 @@ public final class MultiForgeHooks {
             int cachedCz = Integer.MIN_VALUE;
             IChunk cachedChunk = null;
 
-            for (int j = jStart; j < jEnd; j++) {
+            for (int j = jStart; j < jEnd && !AdaptiveTickExecutor.isCancelled(); j++) {
                 double dirXBase = (double) ((float) j / 15.0f * 2.0f - 1.0f);
                 for (int k = 0; k < 16; k++) {
                     double dirYBase = (double) ((float) k / 15.0f * 2.0f - 1.0f);
@@ -470,7 +470,7 @@ public final class MultiForgeHooks {
                     region -> {
                         List<Entity> list = buckets.get(region.id);
                         if (list != null) {
-                            for (int i = 0; i < list.size(); i++) {
+                            for (int i = 0; i < list.size() && !AdaptiveTickExecutor.isCancelled(); i++) {
                                 Entity e = list.get(i);
                                 if (!e.field_70128_L) {
                                     world.func_217390_a(consumer, e);

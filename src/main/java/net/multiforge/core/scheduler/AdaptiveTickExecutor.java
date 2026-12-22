@@ -30,6 +30,7 @@ public final class AdaptiveTickExecutor implements AutoCloseable {
 
     private static final Logger LOGGER = LogManager.getLogger("MultiForge");
     private static final ThreadLocal<Boolean> WORKER_FLAG = ThreadLocal.withInitial(() -> Boolean.FALSE);
+    private static final ThreadLocal<AtomicBoolean> ABANDONED = new ThreadLocal<>();
 
     private final MultiForgeConfig config;
     private final AdaptiveRegionTree regionTree;
@@ -71,6 +72,15 @@ public final class AdaptiveTickExecutor implements AutoCloseable {
         return WORKER_FLAG.get();
     }
 
+    /**
+     * True inside a worker task whose dispatcher has stopped waiting for it. Long loops must
+     * check this and return, because the server thread is mutating the world again.
+     */
+    public static boolean isCancelled() {
+        AtomicBoolean flag = ABANDONED.get();
+        return flag != null && flag.get();
+    }
+
     public double tickAllRegions(
         Consumer<AdaptiveRegionTree.Region> regionTickTask,
         ToLongFunction<AdaptiveRegionTree.Region> activeChunkEstimator
@@ -86,6 +96,7 @@ public final class AdaptiveTickExecutor implements AutoCloseable {
         List<AdaptiveRegionTree.Region> regions = this.regionTree.getRegions();
         int count = regions.size();
         CountDownLatch latch = new CountDownLatch(count);
+        AtomicBoolean abandoned = new AtomicBoolean(false);
         double[] maxMs = new double[] { 0.0 };
         Object lock = new Object();
 
@@ -99,11 +110,13 @@ public final class AdaptiveTickExecutor implements AutoCloseable {
             }
             this.regionPool.execute(() -> {
                 long t0 = System.nanoTime();
+                ABANDONED.set(abandoned);
                 try {
                     regionTickTask.accept(r);
                 } catch (Throwable t) {
                     handleWorkerException("Region#" + r.id + " tick", t);
                 } finally {
+                    ABANDONED.remove();
                     double ms = (double) (System.nanoTime() - t0) / 1_000_000.0;
                     r.recordTickSample(ms, activeChunks);
                     synchronized (lock) {
@@ -116,7 +129,9 @@ public final class AdaptiveTickExecutor implements AutoCloseable {
             });
         }
 
-        awaitWithPump(latch, mainThreadTaskPump, "tickAllRegions");
+        if (!awaitWithPump(latch, mainThreadTaskPump, "tickAllRegions")) {
+            abandoned.set(true);
+        }
         return maxMs[0];
     }
 
@@ -134,20 +149,26 @@ public final class AdaptiveTickExecutor implements AutoCloseable {
         }
         CountDownLatch latch = new CountDownLatch(sliceCount);
         AtomicBoolean failed = new AtomicBoolean(false);
+        AtomicBoolean abandoned = new AtomicBoolean(false);
         for (int i = 0; i < sliceCount; i++) {
             final int slice = i;
             this.computePool.execute(() -> {
+                ABANDONED.set(abandoned);
                 try {
                     sliceTask.accept(slice);
                 } catch (Throwable t) {
                     failed.set(true);
                     handleWorkerException("Compute slice " + slice, t);
                 } finally {
+                    ABANDONED.remove();
                     latch.countDown();
                 }
             });
         }
         boolean finished = awaitWithPump(latch, mainThreadTaskPump, "runParallelSlices");
+        if (!finished) {
+            abandoned.set(true);
+        }
         return finished && !failed.get();
     }
 
