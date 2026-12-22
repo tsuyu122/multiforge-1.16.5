@@ -38,6 +38,9 @@ jobs:
       - name: Run unit tests (JavaParallelBackend + Panama-CPU-AVX2)
         run: bash tests/run_unit_tests.sh
 
+      - name: Apply mixins against Forge (no EULA, no world)
+        run: bash tests/run_mixin_audit.sh
+
       - name: Upload JAR artifact
         uses: actions/upload-artifact@v4
         with:
