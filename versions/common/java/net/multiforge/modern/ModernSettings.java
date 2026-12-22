@@ -56,6 +56,13 @@ public final class ModernSettings {
         return settings;
     }
 
+    @Override
+    public String toString() {
+        return "enabled=" + enabled + " minExplosionRadius=" + minExplosionRadius
+            + " parallelExposure=" + parallelExposure + " minExposureEntities=" + minExposureEntities
+            + " computeThreads=" + computeThreads + " timeoutMs=" + timeoutMs;
+    }
+
     void apply(Properties p) {
         enabled = Boolean.parseBoolean(p.getProperty("enabled", String.valueOf(enabled)).trim());
         try {

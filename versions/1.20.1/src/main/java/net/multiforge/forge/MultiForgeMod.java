@@ -1,6 +1,7 @@
 package net.multiforge.forge;
 
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -26,7 +27,8 @@ public final class MultiForgeMod {
 
     @SubscribeEvent
     public void onRegisterCommands(RegisterCommandsEvent event) {
-        ModernCommands.register(event.getDispatcher(), MultiForgeMod::reply);
+        ModernCommands.register(event.getDispatcher(), MultiForgeMod::reply, (level, at, radius) ->
+            new Explosion(level, null, null, null, at.x, at.y, at.z, radius, false, Explosion.BlockInteraction.DESTROY));
     }
 
     private static void reply(CommandSourceStack source, String text) {
