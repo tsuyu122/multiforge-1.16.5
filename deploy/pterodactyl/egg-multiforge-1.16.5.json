@@ -66,9 +66,9 @@
     },
     {
       "name": "MultiForge Version",
-      "description": "MultiForge release version without leading 'v' (e.g. 1.8.1).",
+      "description": "MultiForge release version without leading 'v' (e.g. 1.9.0).",
       "env_variable": "MULTIFORGE_VERSION",
-      "default_value": "1.8.1",
+      "default_value": "1.9.0",
       "user_viewable": true,
       "user_editable": true,
       "rules": "required|string|max:20",
