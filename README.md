@@ -1,5 +1,16 @@
 # MultiForge 1.16.5
 
+## Supported versions
+
+| Minecraft | Loader | Java | Parallel explosions | Parallel entity ticks |
+| --- | --- | --- | --- | --- |
+| 1.16.5 | Forge 36.2.39+ | 8+ | yes | yes (TNT, items, XP orbs) |
+| 1.20.1 | Forge 47+ | 17 | yes | no |
+
+The 1.18+ builds only parallelize the explosion block raymarch. Modern Minecraft keeps entities in one global structure, so ticking them from several threads risks corrupting the world. Their settings live in `config/multiforge.properties`, and `/multiforge` offers `status`, `enable`, `disable`, `reset` and `reload`. Source: [`versions/`](versions/).
+
+The rest of this page describes the **1.16.5** build.
+
 Server-only Forge 1.16.5 mod for multicore scaling. Drop the JAR in `mods/` — clients don't need it (`IGNORESERVERONLY`), and it doesn't patch the Forge server jar.
 
 Download: [Releases](https://github.com/tsuyu122/multiforge-1.16.5/releases/latest) · License: [MIT](LICENSE)
