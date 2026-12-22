@@ -20,6 +20,12 @@ cp -r "$ROOT_DIR/tests/mixin-audit/resources/." "$WORK/classes/"
 jar cf "$WORK/audit-target.jar" -C "$WORK/classes" .
 cp "$MOD_JAR" "$WORK/server/mods/"
 
+# The explosion parity check needs Forge's class loader, so it rides in this copy of the mod jar.
+mkdir -p "$WORK/parity"
+javac --release 8 -proc:none -nowarn -cp "$MOD_JAR:$CP" -d "$WORK/parity" \
+  "$ROOT_DIR/tests/mixin-audit/parity/multiforgeparity/ExplosionParity.java"
+jar uf "$WORK/server/mods/$(basename "$MOD_JAR")" -C "$WORK/parity" .
+
 ln -s "$FORGE_HOME/libraries" "$WORK/server/libraries"
 cp "$FORGE_HOME"/*.jar "$WORK/server/"
 
@@ -39,7 +45,7 @@ LOG="$WORK/server.log"
     --fml.forgeGroup net.minecraftforge ) > "$LOG" 2>&1 || true
 
 if grep -q "MIXIN_AUDIT_PASSED" "$LOG" && ! grep -qE "MixinApplyError|InvalidInjectionException|Mixin apply .*failed" "$LOG"; then
-  grep -E "AUDIT|MultiForge" "$LOG" | head -20
+  grep -E "AUDIT|PARITY|MultiForge" "$LOG" | head -20
   echo "MIXIN_AUDIT_OK"
 else
   tail -60 "$LOG"

@@ -6,7 +6,8 @@ import net.minecraftforge.fml.loading.FMLServerLaunchProvider;
 
 /**
  * Test-only ModLauncher target. It loads the classes MultiForge transforms through the real
- * transforming class loader, but never calls Minecraft's main method: no EULA, no world.
+ * transforming class loader and runs explosions on an in-memory world. It never calls
+ * Minecraft's main method, so no EULA is involved and no server is started.
  */
 public final class AuditLaunchProvider extends FMLServerLaunchProvider {
 
@@ -43,7 +44,11 @@ public final class AuditLaunchProvider extends FMLServerLaunchProvider {
                 }
                 // The static initializer resolves every SRG field and method used by reflection.
                 Class.forName("net.multiforge.forge.MultiForgeHooks", true, cl);
+                Class.forName("multiforgeparity.ExplosionParity", true, cl).getMethod("run").invoke(null);
                 System.out.println("MIXIN_AUDIT_PASSED");
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                System.out.println("MIXIN_AUDIT_FAILED: " + e.getCause());
+                e.getCause().printStackTrace(System.out);
             } catch (Throwable t) {
                 System.out.println("MIXIN_AUDIT_FAILED: " + t);
                 t.printStackTrace(System.out);
