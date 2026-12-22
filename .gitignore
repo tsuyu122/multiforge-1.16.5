@@ -1,5 +1,6 @@
 # Build outputs & caches
 build/
+run/
 .forge-cache/
 .gradle/
 out/

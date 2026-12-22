@@ -1,3 +1,5 @@
 * text=auto eol=lf
+*.bat text eol=crlf
+*.nbt binary
 *.jar binary
 *.png binary
