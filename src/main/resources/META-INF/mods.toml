@@ -10,9 +10,9 @@ displayName="MultiForge"
 displayURL="https://github.com/tsuyu122/multiforge-1.16.5"
 authors="tsuyu122"
 description='''
-Production-ready server-side multicore performance engine for Forge 1.16.5.
-Features adaptive spatial region multithreading, parallel explosion raymarching,
-lock-free chunk fast-path and uncapped background worldgen pools.
+Server-side multicore performance mod for Forge 1.16.5: parallel explosion raymarching,
+a chunk fast-path for worker threads, uncapped background worldgen pools and
+experimental region multithreading for entities (off by default).
 Runs on Java 8 and newer.
 '''
 

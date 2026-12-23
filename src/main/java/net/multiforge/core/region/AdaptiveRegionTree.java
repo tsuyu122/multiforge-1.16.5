@@ -62,8 +62,8 @@ public final class AdaptiveRegionTree {
     }
 
     /**
-     * Splits {@code region} between clusters of its entities. Timing-based splitting only runs
-     * after a parallel pass, so without this a single crowded region would never parallelize.
+     * Splits {@code region} between clusters of its entities. This is the only automatic split:
+     * cutting at a region's geometric middle leaves a crowd in one piece and wastes a region.
      *
      * @param cx chunk x of each entity in the region
      * @param cz chunk z of each entity in the region
@@ -156,21 +156,7 @@ public final class AdaptiveRegionTree {
     private boolean evaluateAuto(Node node) {
         if (node.isLeaf()) {
             Region r = node.leaf;
-            if (r.ewmaMspt > config.splitMsptThreshold) {
-                r.hotTicks++;
-                r.coldTicks = 0;
-                if (r.hotTicks >= config.hysteresisTicks && leafCount < config.effectiveMaxRegions()) {
-                    int midX = r.minCx + (r.maxCx - r.minCx) / 2;
-                    int midZ = r.minCz + (r.maxCz - r.minCz) / 2;
-                    return trySplitLeaf(node, midX, midZ);
-                }
-            } else if (r.ewmaMspt < config.mergeMsptThreshold) {
-                r.coldTicks++;
-                r.hotTicks = 0;
-            } else {
-                r.hotTicks = 0;
-                r.coldTicks = 0;
-            }
+            r.coldTicks = r.ewmaMspt < config.mergeMsptThreshold ? r.coldTicks + 1 : 0;
             return false;
         }
 
@@ -262,7 +248,6 @@ public final class AdaptiveRegionTree {
         public final int minCz;
         public final int maxCz;
         private volatile double ewmaMspt = 0.0;
-        private int hotTicks = 0;
         private int coldTicks = 0;
         private volatile long lastActiveChunkCount = 0L;
 

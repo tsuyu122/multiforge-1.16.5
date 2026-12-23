@@ -19,7 +19,7 @@ public final class MultiForgeConfig {
     public boolean enabled = true;
     public boolean parallelExplosions = true;
     public boolean parallelExplosionExposure = true;
-    public boolean regionParallelEntities = true;
+    public boolean regionParallelEntities = false;
     public int entityParallelThreshold = 64;
     public boolean parallelMobTicking = false;
     public boolean chunkFastPath = true;
@@ -174,7 +174,8 @@ public final class MultiForgeConfig {
         sb.append("parallelExplosionExposure = ").append(parallelExplosionExposure).append("\n\n");
 
         sb.append("[entities]\n");
-        sb.append("# Enable spatial region multithreading for safe entities (primed TNT, items, experience orbs)\n");
+        sb.append("# Experimental: region multithreading for primed TNT, items and experience orbs.\n");
+        sb.append("# Items on pressure plates, tripwires or portals change the world from a worker thread.\n");
         sb.append("regionParallelEntities = ").append(regionParallelEntities).append("\n");
         sb.append("# Minimum safe entities in active regions before dispatching worker threads\n");
         sb.append("entityParallelThreshold = ").append(entityParallelThreshold).append("\n");
@@ -198,6 +199,7 @@ public final class MultiForgeConfig {
         sb.append("regionTimeoutMs = ").append(regionTimeoutMs).append("\n\n");
 
         sb.append("[regions]\n");
+        sb.append("# The tree starts with 4 regions; merging never goes below this number\n");
         sb.append("initialRegions = ").append(initialRegions).append("\n");
         sb.append("# 0 = auto (max(4, cores / 2))\n");
         sb.append("maxRegions = ").append(maxRegions).append("\n");

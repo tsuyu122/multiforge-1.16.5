@@ -25,34 +25,6 @@ public interface ComputeBackend extends AutoCloseable {
         int maxThreads
     );
 
-    void stepEntityPhysicsSoA(
-        byte[] solidGrid,
-        int gridX,
-        int gridY,
-        int gridZ,
-        float[] posX,
-        float[] posY,
-        float[] posZ,
-        float[] velX,
-        float[] velY,
-        float[] velZ,
-        byte[] onGround,
-        int count,
-        int maxThreads
-    );
-
-    void batchDistanceSq(
-        float ox,
-        float oy,
-        float oz,
-        float[] px,
-        float[] py,
-        float[] pz,
-        float[] outDistSq,
-        int count,
-        int maxThreads
-    );
-
     @Override
     default void close() {
     }

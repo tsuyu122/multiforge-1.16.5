@@ -16,8 +16,6 @@ import java.nio.file.Path;
 public final class PanamaCpuBackend implements ComputeBackend {
 
     private final MethodHandle raymarchHandle;
-    private final MethodHandle physicsHandle;
-    private final MethodHandle distSqHandle;
 
     public PanamaCpuBackend(Path libraryPath) {
         // Keep the OpenMP-backed DSO mapped for the JVM lifetime (Arena.global) so libgomp worker threads never hit unmapped code on shutdown.
@@ -33,29 +31,6 @@ public final class PanamaCpuBackend implements ComputeBackend {
                 ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT,
                 ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
                 ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT
-            )
-        );
-
-        MemorySegment physicsAddr = lookup.find("mf_step_entity_physics_soa")
-            .orElseThrow(() -> new IllegalStateException("Missing symbol mf_step_entity_physics_soa"));
-        this.physicsHandle = linker.downcallHandle(
-            physicsAddr,
-            FunctionDescriptor.ofVoid(
-                ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT,
-                ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
-                ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
-                ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT
-            )
-        );
-
-        MemorySegment distSqAddr = lookup.find("mf_batch_distance_sq")
-            .orElseThrow(() -> new IllegalStateException("Missing symbol mf_batch_distance_sq"));
-        this.distSqHandle = linker.downcallHandle(
-            distSqAddr,
-            FunctionDescriptor.ofVoid(
-                ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT,
-                ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
-                ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT
             )
         );
     }
@@ -106,86 +81,6 @@ public final class PanamaCpuBackend implements ComputeBackend {
             return destroyed;
         } catch (Throwable t) {
             throw new RuntimeException("Panama raymarchExplosions failed", t);
-        }
-    }
-
-    @Override
-    public void stepEntityPhysicsSoA(
-        byte[] solidGrid,
-        int gridX,
-        int gridY,
-        int gridZ,
-        float[] posX,
-        float[] posY,
-        float[] posZ,
-        float[] velX,
-        float[] velY,
-        float[] velZ,
-        byte[] onGround,
-        int count,
-        int maxThreads
-    ) {
-        try (Arena callArena = Arena.ofConfined()) {
-            MemorySegment gridSeg = callArena.allocateArray(ValueLayout.JAVA_BYTE, solidGrid.length);
-            gridSeg.copyFrom(MemorySegment.ofArray(solidGrid));
-
-            MemorySegment pxSeg = callArena.allocateArray(ValueLayout.JAVA_FLOAT, count);
-            MemorySegment pySeg = callArena.allocateArray(ValueLayout.JAVA_FLOAT, count);
-            MemorySegment pzSeg = callArena.allocateArray(ValueLayout.JAVA_FLOAT, count);
-            MemorySegment vxSeg = callArena.allocateArray(ValueLayout.JAVA_FLOAT, count);
-            MemorySegment vySeg = callArena.allocateArray(ValueLayout.JAVA_FLOAT, count);
-            MemorySegment vzSeg = callArena.allocateArray(ValueLayout.JAVA_FLOAT, count);
-            MemorySegment ogSeg = callArena.allocateArray(ValueLayout.JAVA_BYTE, count);
-
-            MemorySegment.copy(posX, 0, pxSeg, ValueLayout.JAVA_FLOAT, 0L, count);
-            MemorySegment.copy(posY, 0, pySeg, ValueLayout.JAVA_FLOAT, 0L, count);
-            MemorySegment.copy(posZ, 0, pzSeg, ValueLayout.JAVA_FLOAT, 0L, count);
-            MemorySegment.copy(velX, 0, vxSeg, ValueLayout.JAVA_FLOAT, 0L, count);
-            MemorySegment.copy(velY, 0, vySeg, ValueLayout.JAVA_FLOAT, 0L, count);
-            MemorySegment.copy(velZ, 0, vzSeg, ValueLayout.JAVA_FLOAT, 0L, count);
-
-            this.physicsHandle.invokeExact(
-                gridSeg, gridX, gridY, gridZ, pxSeg, pySeg, pzSeg, vxSeg, vySeg, vzSeg, ogSeg, count, maxThreads
-            );
-
-            MemorySegment.copy(pxSeg, ValueLayout.JAVA_FLOAT, 0L, posX, 0, count);
-            MemorySegment.copy(pySeg, ValueLayout.JAVA_FLOAT, 0L, posY, 0, count);
-            MemorySegment.copy(pzSeg, ValueLayout.JAVA_FLOAT, 0L, posZ, 0, count);
-            MemorySegment.copy(vxSeg, ValueLayout.JAVA_FLOAT, 0L, velX, 0, count);
-            MemorySegment.copy(vySeg, ValueLayout.JAVA_FLOAT, 0L, velY, 0, count);
-            MemorySegment.copy(vzSeg, ValueLayout.JAVA_FLOAT, 0L, velZ, 0, count);
-            MemorySegment.copy(ogSeg, ValueLayout.JAVA_BYTE, 0L, onGround, 0, count);
-        } catch (Throwable t) {
-            throw new RuntimeException("Panama stepEntityPhysicsSoA failed", t);
-        }
-    }
-
-    @Override
-    public void batchDistanceSq(
-        float ox,
-        float oy,
-        float oz,
-        float[] px,
-        float[] py,
-        float[] pz,
-        float[] outDistSq,
-        int count,
-        int maxThreads
-    ) {
-        try (Arena callArena = Arena.ofConfined()) {
-            MemorySegment pxSeg = callArena.allocateArray(ValueLayout.JAVA_FLOAT, count);
-            MemorySegment pySeg = callArena.allocateArray(ValueLayout.JAVA_FLOAT, count);
-            MemorySegment pzSeg = callArena.allocateArray(ValueLayout.JAVA_FLOAT, count);
-            MemorySegment outSeg = callArena.allocateArray(ValueLayout.JAVA_FLOAT, count);
-
-            MemorySegment.copy(px, 0, pxSeg, ValueLayout.JAVA_FLOAT, 0L, count);
-            MemorySegment.copy(py, 0, pySeg, ValueLayout.JAVA_FLOAT, 0L, count);
-            MemorySegment.copy(pz, 0, pzSeg, ValueLayout.JAVA_FLOAT, 0L, count);
-
-            this.distSqHandle.invokeExact(ox, oy, oz, pxSeg, pySeg, pzSeg, outSeg, count, maxThreads);
-            MemorySegment.copy(outSeg, ValueLayout.JAVA_FLOAT, 0L, outDistSq, 0, count);
-        } catch (Throwable t) {
-            throw new RuntimeException("Panama batchDistanceSq failed", t);
         }
     }
 

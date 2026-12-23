@@ -33,7 +33,16 @@ def rcon(host: str, port: int, password: str, command: str, timeout: float = 5.0
 
         send(2, 2, command)
         _, _, out = recv()
-        return out
+        parts = [out]
+        # Minecraft splits long replies into packets of 4096 characters.
+        while len(parts[-1]) >= 4096:
+            sock.settimeout(1.0)
+            try:
+                _, _, more = recv()
+            except socket.timeout:
+                break
+            parts.append(more)
+        return "".join(parts)
 
 
 def main() -> int:

@@ -4,14 +4,31 @@ All notable changes to MultiForge are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Removed the SoA entity physics and batch distance kernels (Java, Panama and C) and the benchmark that only measured them: nothing in the mod called them.
+
+### Changed
+- 1.16.5: `regionParallelEntities` is now `false` by default and marked experimental. Existing `multiforge.toml` files keep their value.
+- 1.16.5: entities are only deferred to the parallel pass after a tick that had at least `entityParallelThreshold` of them.
+- 1.16.5: regions are split only by where the entities are, no longer by tick time.
+
+### Fixed
+- 1.16.5: chunk tasks are no longer run while entity workers are ticking, unless a worker stalls for 20 ms.
+- 1.16.5: a crowded region is split even when other regions also hold entities.
+- `deploy/rcon.py` returns long replies in full.
+
+### Removed
+- `benchmarks/MultiForgeCompleteBench.java`, which called native functions that do not exist.
+
 ## [1.9.1] - 2026-12-22
 
-﻿### Fixed
+### Fixed
 - 1.16.5: `/multiforge reload` now applies `computeWorkerThreads` and `maxRegions` to the worker pools. They only took effect after a restart.
 
 ## [1.9.0] - 2026-12-22
 
-﻿### Fixed
+### Fixed
 - 1.16.5 explosions now destroy the same blocks as vanilla. They used a separate random generator, so craters and the world's random sequence differed.
 - 1.16.5 explosions near unloaded chunks no longer treat them as empty; vanilla handles those.
 - 1.16.5 entity distance in explosions now rounds like vanilla.

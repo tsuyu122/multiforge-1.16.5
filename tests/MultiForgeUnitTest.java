@@ -86,7 +86,15 @@ public final class MultiForgeUnitTest {
         ne.recordTickSample(50.0, 100);
         tree.rebalanceAuto();
         tree.rebalanceAuto();
-        assertTrue(tree.getRegions().size() > 4, "Hot region should have auto-split, size=" + tree.getRegions().size());
+        assertTrue(tree.getRegions().size() == 4, "Tick time alone must not cut a region in the middle");
+        int[] crowdX = new int[100];
+        int[] crowdZ = new int[100];
+        for (int i = 0; i < 100; i++) {
+            crowdX[i] = i < 50 ? 10 : 40;
+            crowdZ[i] = 10;
+        }
+        assertTrue(tree.splitByLoad(ne, crowdX, crowdZ, 32), "Crowded region should split");
+        assertTrue(tree.getRegions().size() == 5, "Expected 5 regions, got " + tree.getRegions().size());
 
         // Cool all regions and confirm merge back toward 4
         for (int t = 0; t < 30; t++) {
@@ -225,13 +233,15 @@ public final class MultiForgeUnitTest {
     private static void testRegionLimitHolds() {
         MultiForgeConfig cfg = new MultiForgeConfig();
         cfg.maxRegions = 5;
-        cfg.hysteresisTicks = 1;
         AdaptiveRegionTree tree = new AdaptiveRegionTree(cfg);
+        int[] cz = new int[100];
+        Arrays.fill(cz, 10);
         for (int t = 0; t < 5; t++) {
-            for (AdaptiveRegionTree.Region r : tree.getRegions()) {
-                r.recordTickSample(100.0, 500);
+            int[] cx = new int[100];
+            for (int i = 0; i < 100; i++) {
+                cx[i] = 10 + t * 100 + (i < 50 ? 0 : 30);
             }
-            tree.rebalanceAuto();
+            tree.splitByLoad(tree.findRegion(cx[0], 10), cx, cz, 32);
             assertTrue(tree.getRegions().size() <= 5, "maxRegions exceeded: " + tree.getRegions().size());
         }
         System.out.println("[PASS] testRegionLimitHolds");
@@ -334,17 +344,6 @@ public final class MultiForgeUnitTest {
                         double nativeMs = (System.nanoTime() - t1) / 1_000_000.0;
                         assertTrue(hitsNative == hitsJava, "Native hits (" + hitsNative + ") != Java hits (" + hitsJava + ")");
                         assertTrue(Arrays.equals(outNative, outJava), "Native destroyed mask differs from Java mask!");
-
-                        // Also test entity physics SoA and distanceSq (y=0..31 are solid, 32+ is air)
-                        float[] epx = {10f, 20f}, epy = {32.2f, 50f}, epz = {10f, 20f};
-                        float[] evx = {0.1f, 0f}, evy = {-0.5f, 0f}, evz = {0f, 0.1f};
-                        byte[] og = new byte[2];
-                        p.stepEntityPhysicsSoA(grid, gx, gy, gz, epx, epy, epz, evx, evy, evz, og, 2, 2);
-                        assertTrue(og[0] == 1 && og[1] == 0, "Expected entity 0 onGround=1, entity 1 onGround=0 (got " + og[0] + "," + og[1] + ")");
-
-                        float[] dist = new float[2];
-                        p.batchDistanceSq(0f, 0f, 0f, new float[]{3f, 1f}, new float[]{4f, 2f}, new float[]{0f, 2f}, dist, 2, 2);
-                        assertTrue(Math.abs(dist[0] - 25.0f) < 1e-4 && Math.abs(dist[1] - 9.0f) < 1e-4, "distSq mismatch");
 
                         System.out.println(String.format("[PASS] PanamaCpuBackend (%s): %d blocks destroyed in %.2f ms (parity 100%%)", p.name(), hitsNative, nativeMs));
                     }

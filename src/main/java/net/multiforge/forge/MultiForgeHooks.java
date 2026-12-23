@@ -137,11 +137,16 @@ public final class MultiForgeHooks {
         if (engine.isRegionParallelEligible(entity)) {
             EntityBuffer buf = WORLD_BUFFERS.get(world);
             if (buf == null) {
-                buf = new EntityBuffer(MultiForgeEngine.get().newRegionTree());
+                buf = new EntityBuffer(engine.newRegionTree());
                 WORLD_BUFFERS.put(world, buf);
             }
-            buf.entities.add(entity);
-            return true;
+            buf.eligible++;
+            // Deferring changes the order vanilla ticks in (TNT cannons depend on it), so only
+            // do it once the previous tick had enough entities to be worth splitting.
+            if (buf.lastEligible >= engine.config().entityParallelThreshold) {
+                buf.entities.add(entity);
+                return true;
+            }
         }
         engine.metrics().addSequentialEntityTicks(1L);
         return false;
@@ -150,7 +155,13 @@ public final class MultiForgeHooks {
     @SuppressWarnings("unchecked")
     public static void flushServerWorld(ServerWorld world) {
         EntityBuffer buf = WORLD_BUFFERS.get(world);
-        if (buf == null || buf.entities.isEmpty()) {
+        if (buf == null) {
+            return;
+        }
+        buf.lastEligible = buf.eligible;
+        buf.eligible = 0;
+        if (buf.entities.isEmpty()) {
+            buf.regionTree.idle();
             return;
         }
         List<Entity> buffered = buf.entities;
@@ -165,7 +176,9 @@ public final class MultiForgeHooks {
         };
 
         try {
-            BooleanSupplier pump = () -> world.func_72863_F().func_217234_d();
+            // Chunk tasks change the world under the workers: serve them only if one is stuck.
+            BooleanSupplier pump = AdaptiveTickExecutor.afterStall(
+                () -> world.func_72863_F().func_217234_d(), 20L);
             flushBufferedEntities(world, buf.regionTree, buffered, tickConsumer, pump);
 
             Int2ObjectMap<Entity> entitiesById = (Int2ObjectMap<Entity>) SW_ENTITIES_BY_ID.get(world);
@@ -358,6 +371,7 @@ public final class MultiForgeHooks {
                     },
                     pump
                 );
+                splitLargest(tree, buckets, threshold);
                 tree.rebalanceAuto();
                 if (!borderEntities.isEmpty()) {
                     engine.metrics().addSequentialEntityTicks(borderEntities.size());
@@ -370,10 +384,8 @@ public final class MultiForgeHooks {
                 }
                 return;
             }
-            if (buckets.size() == 1 && parallelCount >= threshold) {
-                // Takes effect next tick; this one still runs sequentially.
-                splitCrowdedRegion(tree, buckets.values().iterator().next(), threshold / 2);
-            }
+            // Takes effect next tick; this one still runs sequentially.
+            splitLargest(tree, buckets, threshold);
         } else {
             tree.idle();
         }
@@ -384,6 +396,19 @@ public final class MultiForgeHooks {
             if (!e.field_70128_L) {
                 world.func_217390_a(consumer, e);
             }
+        }
+    }
+
+    /** Splits the most crowded region, however many other regions hold entities. */
+    private static void splitLargest(AdaptiveRegionTree tree, Map<Integer, List<Entity>> buckets, int threshold) {
+        List<Entity> largest = null;
+        for (List<Entity> bucket : buckets.values()) {
+            if (largest == null || bucket.size() > largest.size()) {
+                largest = bucket;
+            }
+        }
+        if (largest != null && largest.size() >= threshold) {
+            splitCrowdedRegion(tree, largest, threshold / 2);
         }
     }
 
@@ -401,6 +426,9 @@ public final class MultiForgeHooks {
     private static final class EntityBuffer {
         final List<Entity> entities = new ArrayList<>();
         final AdaptiveRegionTree regionTree;
+        /** Eligible entities seen this tick and in the previous one. */
+        int eligible;
+        int lastEligible;
 
         EntityBuffer(AdaptiveRegionTree regionTree) {
             this.regionTree = regionTree;
