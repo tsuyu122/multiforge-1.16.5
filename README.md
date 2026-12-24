@@ -19,25 +19,18 @@ Download: [Releases](https://github.com/tsuyu122/multiforge-1.16.5/releases/late
 
 ## Benchmarks
 
-These numbers are from **v1.0.0** and have not been re-measured since. The first row is a synthetic command, not gameplay.
+v1.10.0 against stock Forge `36.2.39`, five runs of each, alternating which goes first. Core i5-12400F (12 threads), Windows 11, Java 21 (ZGC), `-Xms1G -Xmx3G`, fixed seed, no players. Mean tick time in ms, mean +/- standard deviation:
 
-Measured on a Xeon E5-2699 v3 (36T, AVX2), Linux x86_64, Forge `1.16.5-36.2.39`, `-Xms1G -Xmx3G`.
+| Scene | Stock Forge | MultiForge | |
+| --- | --- | --- | --- |
+| 1024 TNT | 33.7 +/- 4.0 | 22.3 +/- 1.1 | 34% less |
+| 1024 TNT, seconds until all exploded | 5.30 +/- 0.22 | 4.32 +/- 0.09 | 18% less |
+| 512 TNT | 20.3 +/- 3.8 | 20.6 +/- 2.0 | no difference |
+| 480 items, 160 arrows, 60 villagers | 10.0 +/- 0.2 | 11.2 +/- 0.6 | **12% worse** |
 
-![Overworld MSPT comparison between Stock Forge 1.16.5 and MultiForge v1.0.0](docs/assets/bench-tnt-mspt.svg)
+Every run held 20 TPS. The gain is in large explosion chains; without explosions the mod costs a little. The scenes are driven over RCON by [`tests/ab_bench.py`](tests/ab_bench.py).
 
-![256-TNT raymarch speedup and Java 17 modpack stress test](docs/assets/bench-raymarch-speedup.svg)
-
-| Scenario | Stock Forge | MultiForge v1.0.0 |
-| --- | --- | --- |
-| 256-TNT synthetic raymarch (`/multiforge bench 256`, not in-game) | `83.65 ms` (1T, 1134 hits) | `9.82 ms` (36T AVX2, 1134 hits) |
-| ChunkGen 16x16 (256 chunks) | `9.207 s` | `8.803 s` |
-| 512-TNT chain | `30.293 ms` / `20.000 TPS` | `17.464 ms` / `20.000 TPS` |
-| 1024-TNT chain | `51.614 ms` / `19.375 TPS` / `7.43 s` | `41.533 ms` / `20.000 TPS` / `6.10 s` |
-| 700-entity mix (480 items, 160 arrows, 60 villagers) | `12.815 ms` / `20.000 TPS` | `11.849 ms` / `20.000 TPS` |
-
-End-of-suite counters (Java 21 A/B): `ParallelEntities=211595`, `ParallelExplosions=1536`, `ChunkFastPathHits=46037437`, `WorkerErrors=0`, `TimeoutTrips=0`.
-
-Also tested for 96s on Temurin Java 17 with 8 mods (`MultiForge`, `ModernFix 5.13.0`, `FerriteCore 2.1.1`, `WorldEdit 7.2.5`, `Simple Voice Chat 2.6.27`, `Clumps 6.0.0.28`, `Junior's Troll TNT 1.2.1`, `ThrowableExplosives 1.1.0`) under 100 villagers, 50 sheep, 400 items, and 512 TNTs: `20.00 TPS`, `3.90/4.00/3.97 ms` MSPT (`P95=4.46 ms`, `P99=5.42 ms`), zero Mixin/CME/Watchdog errors, clean exit.
+On Java 21 the mod adds a few `mixin` warnings about `java/lang/AutoCloseable` to the log; the server runs normally.
 
 ## What it does
 
@@ -49,7 +42,7 @@ Also tested for 96s on Temurin Java 17 with 8 mods (`MultiForge`, `ModernFix 5.1
 
 ## Install
 
-Put `multiforge-1.16.5-1.9.1.jar` into your Forge `1.16.5` (`36.2.39+`) server's `mods/` folder.
+Put `multiforge-1.16.5-1.10.0.jar` into your Forge `1.16.5` (`36.2.39+`) server's `mods/` folder.
 
 **Java 8:** no extra flags.
 ```bash

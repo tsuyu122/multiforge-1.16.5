@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-24
+
 - Removed the SoA entity physics and batch distance kernels (Java, Panama and C) and the benchmark that only measured them: nothing in the mod called them.
 
 ### Changed
