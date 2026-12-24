@@ -74,7 +74,7 @@ java -Xms4G -Xmx8G -XX:+UseG1GC \
   -jar forge-1.16.5-36.2.39.jar nogui
 ```
 
-**Java 21 on Linux x86_64 (ZGC + `Panama-CPU-AVX2`):** add `-XX:+UseZGC -XX:+ZGenerational --enable-preview --enable-native-access=ALL-UNNAMED` (replacing `-XX:+UseG1GC`).
+**Java 21 on Linux x86_64 (ZGC; the native AVX2 library loads too, but only `/multiforge bench` uses it):** add `-XX:+UseZGC -XX:+ZGenerational --enable-preview --enable-native-access=ALL-UNNAMED` (replacing `-XX:+UseG1GC`).
 
 **Pterodactyl:** import [`deploy/pterodactyl/egg-multiforge-1.16.5.json`](deploy/pterodactyl/egg-multiforge-1.16.5.json) or follow [`deploy/pterodactyl/README.md`](deploy/pterodactyl/README.md).
 
